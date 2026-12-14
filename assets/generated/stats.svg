@@ -40,22 +40,22 @@
     <rect x="16" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#ff4fa3" stroke-opacity="0.45" stroke-width="1"/>
     <rect x="16" y="36" width="146" height="3" rx="1.5" fill="#ff4fa3"/>
     <text x="28" y="55" class="mono card-label">CONTRIBUTIONS</text>
-    <text x="28" y="81" class="mono card-val">235</text>
+    <text x="28" y="81" class="mono card-val">236</text>
     <text x="28" y="99" class="mono card-sub">ALL-TIME: 243</text>
   </g>
   <g class="stat-card d1">
     <rect x="171" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.45" stroke-width="1"/>
     <rect x="171" y="36" width="146" height="3" rx="1.5" fill="#8b5cf6"/>
     <text x="183" y="55" class="mono card-label">TOTAL COMMITS</text>
-    <text x="183" y="81" class="mono card-val">134</text>
-    <text x="183" y="99" class="mono card-sub-purple">LAST 12M: 128</text>
+    <text x="183" y="81" class="mono card-val">190</text>
+    <text x="183" y="99" class="mono card-sub-purple">LAST 12M: 185</text>
   </g>
   <g class="stat-card d2">
     <rect x="326" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#00ff9c" stroke-opacity="0.45" stroke-width="1"/>
     <rect x="326" y="36" width="146" height="3" rx="1.5" fill="#00ff9c"/>
     <text x="338" y="55" class="mono card-label">PULL REQUESTS</text>
-    <text x="338" y="81" class="mono card-val">21</text>
-    <text x="338" y="99" class="mono card-sub-green">M:18 O:0 C:3</text>
+    <text x="338" y="81" class="mono card-val">44</text>
+    <text x="338" y="99" class="mono card-sub-green">M:40 O:0 C:4</text>
   </g>
   <g class="stat-card d3">
     <rect x="481" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#ff2d95" stroke-opacity="0.45" stroke-width="1"/>
