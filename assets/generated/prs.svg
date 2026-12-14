@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-label="Pull Request History (Latest 10 PRs)">
+  <defs>
+    <style>
+      .mono { font-family: 'Courier New', 'SF Mono', Consolas, monospace; }
+      .bar-title { font-size: 11px; fill: #7a7a90; }
+      .sub-head { font-size: 11px; fill: #e6e6f0; }
+      .pr-title { font-size: 12px; font-weight: 700; fill: #e6e6f0; }
+      .pr-title-priv { font-size: 12px; font-weight: 700; fill: #7a7a90; font-style: italic; }
+      .pr-meta-repo { font-size: 10.5px; fill: #ff4fa3; }
+      .pr-meta-repo-priv { font-size: 10.5px; fill: #8b5cf6; }
+      .pr-meta-date { font-size: 10.5px; fill: #7a7a90; }
+      .pr-add { font-size: 10.5px; font-weight: 700; fill: #00ff9c; }
+      .pr-del { font-size: 10.5px; font-weight: 700; fill: #ff2d95; }
+      .badge-txt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.5px; }
+      .muted { font-size: 11px; fill: #7a7a90; }
+      .pr-card { opacity: 0; animation: prFade 0.4s ease-out forwards; }
+      @keyframes prFade {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pr-card { animation: none !important; opacity: 1 !important; transform: none !important; }
+      }
+    </style>
+
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="798" height="478" rx="12" fill="#0a0a0f" stroke="#8b5cf6" stroke-opacity="0.4" stroke-width="1.2"/>
+  <path d="M1 13 C1 6.37 6.37 1 13 1 L787 1 C793.63 1 799 6.37 799 13 L799 30 L1 30 Z" fill="#12121a"/>
+  <line x1="1" y1="30" x2="799" y2="30" stroke="#8b5cf6" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="18" cy="15" r="4.5" fill="#ff2d95"/>
+  <circle cx="34" cy="15" r="4.5" fill="#8b5cf6"/>
+  <circle cx="50" cy="15" r="4.5" fill="#00ff9c"/>
+  <text x="400" y="19" text-anchor="middle" class="mono bar-title">root@goku-black:~/pull-requests --latest=10</text>
+
+  <!-- Summary line -->
+  <text x="20" y="49" class="mono" font-size="11.5" font-weight="700" fill="#ff4fa3">&gt; PULL_REQUEST_HISTORY</text>
+  <text x="780" y="49" text-anchor="end" class="mono sub-head">
+    TOTAL: 74  //  MERGED: 63  //  OPEN: 4  //  CLOSED: 7
+  </text>
+
+    <g class="pr-card" style="animation-delay: 0.05s;">
+      <rect x="18" y="60" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="60" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="74" class="mono pr-title">feat: implement self-contained anime terminal SVG pipeline</text>
+      <rect x="704" y="64" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="74.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="89" class="mono pr-meta-repo">Siddiq0075/Siddiq0075</text>
+      <text x="195" y="89" class="mono pr-meta-date">// MERGED: 2026-12-14</text>
+      <text x="772" y="89" text-anchor="end" class="mono">
+        <tspan class="pr-add">+640</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-88</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.11s;">
+      <rect x="18" y="101" width="764" height="36" rx="7" fill="#12121a" stroke="#00ff9c" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="101" width="3" height="36" rx="1.5" fill="#00ff9c"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="115" class="mono pr-title-priv">[classified]</text>
+      <rect x="704" y="105" width="68" height="15" rx="4" fill="#0a261c" stroke="#00ff9c" stroke-width="0.8"/>
+      <text x="738" y="115.5" text-anchor="middle" class="mono badge-txt" fill="#00ff9c">OPEN</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="130" class="mono pr-meta-repo-priv">private/████</text>
+      <text x="195" y="130" class="mono pr-meta-date">// CREATED: 2026-12-12</text>
+      <text x="772" y="130" text-anchor="end" class="mono">
+        <tspan class="pr-add">+124</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-45</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.17s;">
+      <rect x="18" y="142" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="142" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="156" class="mono pr-title">perf: reduce GraphQL payload cost by 40% via single-pass repo...</text>
+      <rect x="704" y="146" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="156.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="171" class="mono pr-meta-repo">Siddiq0075/py-graphql-crawler</text>
+      <text x="232" y="171" class="mono pr-meta-date">// MERGED: 2026-12-11</text>
+      <text x="772" y="171" text-anchor="end" class="mono">
+        <tspan class="pr-add">+312</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-198</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.23s;">
+      <rect x="18" y="183" width="764" height="36" rx="7" fill="#12121a" stroke="#00ff9c" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="183" width="3" height="36" rx="1.5" fill="#00ff9c"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="197" class="mono pr-title">fix: shard worker pool cleanly on SIGTERM</text>
+      <rect x="704" y="187" width="68" height="15" rx="4" fill="#0a261c" stroke="#00ff9c" stroke-width="0.8"/>
+      <text x="738" y="197.5" text-anchor="middle" class="mono badge-txt" fill="#00ff9c">OPEN</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="212" class="mono pr-meta-repo">Siddiq0075/discord-sentinel-bot</text>
+      <text x="246" y="212" class="mono pr-meta-date">// CREATED: 2026-12-08</text>
+      <text x="772" y="212" text-anchor="end" class="mono">
+        <tspan class="pr-add">+89</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-17</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.29s;">
+      <rect x="18" y="224" width="764" height="36" rx="7" fill="#12121a" stroke="#ff2d95" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="224" width="3" height="36" rx="1.5" fill="#ff2d95"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="238" class="mono pr-title">experiment: legacy websocket fallback transport</text>
+      <rect x="704" y="228" width="68" height="15" rx="4" fill="#2b1020" stroke="#ff2d95" stroke-width="0.8"/>
+      <text x="738" y="238.5" text-anchor="middle" class="mono badge-txt" fill="#ff2d95">CLOSED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="253" class="mono pr-meta-repo">Siddiq0075/mern-telemetry-dashb...</text>
+      <text x="265" y="253" class="mono pr-meta-date">// CREATED: 2026-12-05</text>
+      <text x="772" y="253" text-anchor="end" class="mono">
+        <tspan class="pr-add">+54</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-210</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.35s;">
+      <rect x="18" y="265" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="265" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="279" class="mono pr-title">feat(auth): add PKCE verifier &amp; SAML org token validation check</text>
+      <rect x="704" y="269" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="279.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="294" class="mono pr-meta-repo">Siddiq0075/zero-trust-gateway</text>
+      <text x="232" y="294" class="mono pr-meta-date">// MERGED: 2026-12-04</text>
+      <text x="772" y="294" text-anchor="end" class="mono">
+        <tspan class="pr-add">+418</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-62</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.41s;">
+      <rect x="18" y="306" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="306" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="320" class="mono pr-title-priv">[classified]</text>
+      <rect x="704" y="310" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="320.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="335" class="mono pr-meta-repo-priv">private/████</text>
+      <text x="195" y="335" class="mono pr-meta-date">// MERGED: 2026-11-30</text>
+      <text x="772" y="335" text-anchor="end" class="mono">
+        <tspan class="pr-add">+275</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-19</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.47s;">
+      <rect x="18" y="347" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="347" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="361" class="mono pr-title">feat(edge): zero-allocation route matcher for wildcard domain...</text>
+      <rect x="704" y="351" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="361.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="376" class="mono pr-meta-repo">Siddiq0075/edge-worker-router</text>
+      <text x="232" y="376" class="mono pr-meta-date">// MERGED: 2026-11-27</text>
+      <text x="772" y="376" text-anchor="end" class="mono">
+        <tspan class="pr-add">+520</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-134</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.53s;">
+      <rect x="18" y="388" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="388" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="402" class="mono pr-title">fix: sanitize CJK &amp; emoji strings in terminal log exporter</text>
+      <rect x="704" y="392" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="402.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="417" class="mono pr-meta-repo">Siddiq0075/cli-task-runner</text>
+      <text x="213" y="417" class="mono pr-meta-date">// MERGED: 2026-11-23</text>
+      <text x="772" y="417" text-anchor="end" class="mono">
+        <tspan class="pr-add">+96</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-24</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.59s;">
+      <rect x="18" y="429" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="429" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="443" class="mono pr-title">docs: architecture overview &amp; deployment runbook for high-thr...</text>
+      <rect x="704" y="433" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="443.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="458" class="mono pr-meta-repo">Siddiq0075/cloud-deploy-orchest...</text>
+      <text x="265" y="458" class="mono pr-meta-date">// MERGED: 2026-11-19</text>
+      <text x="772" y="458" text-anchor="end" class="mono">
+        <tspan class="pr-add">+185</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-12</tspan>
+      </text>
+    </g>
+
+  <rect x="1" y="1" width="798" height="478" rx="12" fill="url(#scanlines)" pointer-events="none"/>
+</svg>

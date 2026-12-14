@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-label="{{ alt_text }}">
+  <defs>
+    <style>
+      .mono { font-family: 'Courier New', 'SF Mono', Consolas, monospace; }
+      .bar-title { font-size: 11px; fill: #7a7a90; }
+      .sub-head { font-size: 11px; fill: #e6e6f0; }
+      .pr-title { font-size: 12px; font-weight: 700; fill: #e6e6f0; }
+      .pr-title-priv { font-size: 12px; font-weight: 700; fill: #7a7a90; font-style: italic; }
+      .pr-meta-repo { font-size: 10.5px; fill: #ff4fa3; }
+      .pr-meta-repo-priv { font-size: 10.5px; fill: #8b5cf6; }
+      .pr-meta-date { font-size: 10.5px; fill: #7a7a90; }
+      .pr-add { font-size: 10.5px; font-weight: 700; fill: #00ff9c; }
+      .pr-del { font-size: 10.5px; font-weight: 700; fill: #ff2d95; }
+      .badge-txt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.5px; }
+      .muted { font-size: 11px; fill: #7a7a90; }
+      .pr-card { opacity: 0; animation: prFade 0.4s ease-out forwards; }
+      @keyframes prFade {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pr-card { animation: none !important; opacity: 1 !important; transform: none !important; }
+      }
+    </style>
+
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="798" height="478" rx="12" fill="#0a0a0f" stroke="#8b5cf6" stroke-opacity="0.4" stroke-width="1.2"/>
+  <path d="M1 13 C1 6.37 6.37 1 13 1 L787 1 C793.63 1 799 6.37 799 13 L799 30 L1 30 Z" fill="#12121a"/>
+  <line x1="1" y1="30" x2="799" y2="30" stroke="#8b5cf6" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="18" cy="15" r="4.5" fill="#ff2d95"/>
+  <circle cx="34" cy="15" r="4.5" fill="#8b5cf6"/>
+  <circle cx="50" cy="15" r="4.5" fill="#00ff9c"/>
+  <text x="400" y="19" text-anchor="middle" class="mono bar-title">root@goku-black:~/pull-requests --latest=10</text>
+
+  <!-- Summary line -->
+  <text x="20" y="49" class="mono" font-size="11.5" font-weight="700" fill="#ff4fa3">&gt; PULL_REQUEST_HISTORY</text>
+  <text x="780" y="49" text-anchor="end" class="mono sub-head">
+    TOTAL: {{ summary.total }}  //  MERGED: {{ summary.merged }}  //  OPEN: {{ summary.open }}  //  CLOSED: {{ summary.closed }}
+  </text>
+
+  {% if prs %}
+    {% for pr in prs %}
+    <g class="pr-card" style="animation-delay: {{ pr.delay }}s;">
+      <rect x="18" y="{{ pr.y }}" width="764" height="36" rx="7" fill="#12121a" stroke="{{ pr.badge_color }}" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="{{ pr.y }}" width="3" height="36" rx="1.5" fill="{{ pr.badge_color }}"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="{{ pr.y + 14 }}" class="mono {{ 'pr-title-priv' if pr.masked else 'pr-title' }}">{{ pr.title }}</text>
+      <rect x="704" y="{{ pr.y + 4 }}" width="68" height="15" rx="4" fill="{{ pr.badge_bg }}" stroke="{{ pr.badge_color }}" stroke-width="0.8"/>
+      <text x="738" y="{{ pr.y + 14.5 }}" text-anchor="middle" class="mono badge-txt" fill="{{ pr.badge_color }}">{{ pr.state }}</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="{{ pr.y + 29 }}" class="mono {{ 'pr-meta-repo-priv' if pr.masked else 'pr-meta-repo' }}">{{ pr.repo }}</text>
+      <text x="{{ pr.date_x }}" y="{{ pr.y + 29 }}" class="mono pr-meta-date">// {{ pr.date_label }}: {{ pr.date }}</text>
+      <text x="772" y="{{ pr.y + 29 }}" text-anchor="end" class="mono">
+        <tspan class="pr-add">+{{ pr.additions }}</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-{{ pr.deletions }}</tspan>
+      </text>
+    </g>
+    {% endfor %}
+  {% else %}
+    <rect x="18" y="64" width="764" height="394" rx="8" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.25" stroke-width="1"/>
+    <text x="400" y="262" text-anchor="middle" class="mono muted">[NO PULL REQUESTS INDEXED YET]</text>
+  {% endif %}
+
+  <rect x="1" y="1" width="798" height="478" rx="12" fill="url(#scanlines)" pointer-events="none"/>
+</svg>

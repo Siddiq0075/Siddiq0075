@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400" role="img" aria-label="{{ alt_text }}">
+  <defs>
+    <style>
+      .mono { font-family: 'Courier New', 'SF Mono', Consolas, monospace; }
+      .bar-title { font-size: 11px; fill: #7a7a90; }
+      .col-head { font-size: 10.5px; font-weight: 700; fill: #8b5cf6; letter-spacing: 0.6px; }
+      .c-date { font-size: 11.5px; fill: #00ff9c; }
+      .c-repo { font-size: 11.5px; font-weight: 700; fill: #ff4fa3; }
+      .c-repo-priv { font-size: 11.5px; font-weight: 700; fill: #8b5cf6; }
+      .c-msg { font-size: 11.5px; fill: #e6e6f0; }
+      .c-msg-priv { font-size: 11.5px; fill: #7a7a90; font-style: italic; }
+      .muted { font-size: 11px; fill: #7a7a90; }
+      .log-row { opacity: 0; animation: rowReveal 0.38s ease-out forwards; }
+      @keyframes rowReveal {
+        from { opacity: 0; transform: translateX(-8px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .log-row { animation: none !important; opacity: 1 !important; transform: none !important; }
+      }
+    </style>
+
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="798" height="398" rx="12" fill="#0a0a0f" stroke="#ff4fa3" stroke-opacity="0.38" stroke-width="1.2"/>
+  <path d="M1 13 C1 6.37 6.37 1 13 1 L787 1 C793.63 1 799 6.37 799 13 L799 30 L1 30 Z" fill="#12121a"/>
+  <line x1="1" y1="30" x2="799" y2="30" stroke="#ff4fa3" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="18" cy="15" r="4.5" fill="#ff2d95"/>
+  <circle cx="34" cy="15" r="4.5" fill="#8b5cf6"/>
+  <circle cx="50" cy="15" r="4.5" fill="#00ff9c"/>
+  <text x="400" y="19" text-anchor="middle" class="mono bar-title">root@goku-black:~/git-log --all-repos --limit=12</text>
+
+  <!-- Inner log panel -->
+  <rect x="16" y="40" width="768" height="344" rx="8" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.25" stroke-width="1"/>
+
+  <!-- Column headers -->
+  <text x="30" y="59" class="mono col-head">TIMESTAMP</text>
+  <text x="128" y="59" class="mono col-head">REPOSITORY</text>
+  <text x="342" y="59" class="mono col-head">COMMIT HEADLINE</text>
+  <line x1="28" y1="67" x2="772" y2="67" stroke="#ff4fa3" stroke-opacity="0.25" stroke-width="1"/>
+
+  {% if commits %}
+    {% for item in commits %}
+    <g class="log-row" style="animation-delay: {{ item.delay }}s;">
+      {% if loop.index0 % 2 == 1 %}
+      <rect x="24" y="{{ item.y - 15 }}" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
+      {% endif %}
+      <text x="30" y="{{ item.y }}" class="mono c-date">[{{ item.date }}]</text>
+      <text x="128" y="{{ item.y }}" class="mono {{ 'c-repo-priv' if item.masked else 'c-repo' }}">{{ item.repo }}</text>
+      <text x="342" y="{{ item.y }}" class="mono {{ 'c-msg-priv' if item.masked else 'c-msg' }}">{{ item.message }}</text>
+    </g>
+    {% endfor %}
+  {% else %}
+    <text x="400" y="210" text-anchor="middle" class="mono muted">[NO RECENT COMMITS FOUND IN TARGET WINDOW]</text>
+  {% endif %}
+
+  <text x="30" y="376" class="mono muted">&gt; stream: sorted descending by committedDate // privacy_mode={{ privacy_mode }}</text>
+
+  <rect x="1" y="1" width="798" height="398" rx="12" fill="url(#scanlines)" pointer-events="none"/>
+</svg>
