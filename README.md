@@ -25,8 +25,8 @@
 <summary>Latest 5 Commits (plain-text fallback)</summary>
 
 - `[2026-12-14]` **Siddiq0075/Siddiq0075** — [feat(ui): overhaul README profile layout and assets](https://github.com/Siddiq0075/Siddiq0075/commit/e51b9e78b6c7e9f9dc1eabcca2cfee6f438611a4)
-- `[2026-11-16]` `private/████` — `[classified]`
-- `[2026-11-16]` `private/████` — `[classified]`
+- `[2026-11-16]` **JmcCampusConnect/dsap_client** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_client/commit/0a251e11e9656f23028f6d6349540cc4d0d95f6e)
+- `[2026-11-16]` **JmcCampusConnect/dsap_client** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_client/commit/6d8f295240f4c9463a5aa45ccead8018b60304c9)
 - `[2026-11-16]` **JmcCampusConnect/dsap_server** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_server/commit/e9595b338725ee825903953e05e133fdf49800ce)
 - `[2026-11-16]` **JmcCampusConnect/dsap_server** — [FEAT: Configure email settings and add Redis and JWT configurations i…](https://github.com/JmcCampusConnect/dsap_server/commit/ab91165f0dc5b12bd46dae1c104938450fd80651)
 
@@ -41,10 +41,10 @@
 <details>
 <summary>Latest 5 Pull Requests (plain-text fallback)</summary>
 
-- `[MERGED]` `private/████` — `[classified]` (2026-12-06, `+49 / -52`)
-- `[MERGED]` `private/████` — `[classified]` (2026-12-04, `+365 / -255`)
+- `[MERGED]` **JmcCampusConnect/dsap_client** — [DASP: Refactor UI components and update request summary fields.](https://github.com/JmcCampusConnect/dsap_client/pull/64) (2026-12-06, `+49 / -52`)
+- `[MERGED]` **JmcCampusConnect/dsap_client** — [DASP: Enhance document handling and remove rejected status.](https://github.com/JmcCampusConnect/dsap_client/pull/63) (2026-12-04, `+365 / -255`)
 - `[MERGED]` **JmcCampusConnect/dsap_server** — [DASP: Allow resubmission of returned requests and re-modify document replacement function.](https://github.com/JmcCampusConnect/dsap_server/pull/52) (2026-12-04, `+151 / -122`)
-- `[MERGED]` `private/████` — `[classified]` (2026-11-16, `+3,094 / -115`)
+- `[MERGED]` **JmcCampusConnect/dsap_client** — [DASP-34: Implemented Email notification template management.](https://github.com/JmcCampusConnect/dsap_client/pull/62) (2026-11-16, `+3,094 / -115`)
 - `[MERGED]` **JmcCampusConnect/dsap_server** — [DASP-34: Implemented admin-managed email notifications.](https://github.com/JmcCampusConnect/dsap_server/pull/51) (2026-11-16, `+2,776 / -115`)
 
 </details>
