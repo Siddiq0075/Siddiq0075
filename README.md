@@ -24,11 +24,11 @@
 <details>
 <summary>Latest 5 Commits (plain-text fallback)</summary>
 
-- `[2026-12-14]` **Siddiq0075/rose-terminal-engine** — [feat(svg): add Super Saiyan Rosé aura filters & prefers-reduced-motion](https://github.com/Siddiq0075/rose-terminal-engine/commit/1111111)
-- `[2026-12-13]` `private/████` — `[classified]`
-- `[2026-12-12]` **Siddiq0075/discord-sentinel-bot** — [perf: batch slash-command rate limiter using asyncio queue ⚡](https://github.com/Siddiq0075/discord-sentinel-bot/commit/3333333)
-- `[2026-12-11]` **Siddiq0075/cloud-deploy-orchestrator** — [chore(ci): harden GraphQL retry backoff on 502/503 responses](https://github.com/Siddiq0075/cloud-deploy-orchestrator/commit/4444444)
-- `[2026-12-09]` **Siddiq0075/distributed-cache-mesh** — [refactor: unify consistent-hashing ring & health probes 日本語テスト](https://github.com/Siddiq0075/distributed-cache-mesh/commit/5555555)
+- `[2026-12-14]` **Siddiq0075/Siddiq0075** — [feat(ui): overhaul README profile layout and assets](https://github.com/Siddiq0075/Siddiq0075/commit/e51b9e78b6c7e9f9dc1eabcca2cfee6f438611a4)
+- `[2026-11-16]` **JmcCampusConnect/dsap_server** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_server/commit/e9595b338725ee825903953e05e133fdf49800ce)
+- `[2026-11-16]` **JmcCampusConnect/dsap_server** — [FEAT: Configure email settings and add Redis and JWT configurations i…](https://github.com/JmcCampusConnect/dsap_server/commit/ab91165f0dc5b12bd46dae1c104938450fd80651)
+- `[2026-11-16]` **JmcCampusConnect/dsap_server** — [FIX: Add student password reset endpoint.](https://github.com/JmcCampusConnect/dsap_server/commit/810fb3cc54809dce06b9f83ff383a6c8c645ed67)
+- `[2026-11-15]` **JmcCampusConnect/dsap_server** — [FEAT: Add admin-managed email notifications.](https://github.com/JmcCampusConnect/dsap_server/commit/c77223755e9feda5397c7e1c8ca59d2c5a99018e)
 
 </details>
 <!--COMMITS:END-->
@@ -41,11 +41,11 @@
 <details>
 <summary>Latest 5 Pull Requests (plain-text fallback)</summary>
 
-- `[MERGED]` **Siddiq0075/Siddiq0075** — [feat: implement self-contained anime terminal SVG pipeline](https://github.com/Siddiq0075/Siddiq0075/pull/42) (2026-12-14, `+640 / -88`)
-- `[OPEN]` `private/████` — `[classified]` (2026-12-12, `+124 / -45`)
-- `[MERGED]` **Siddiq0075/py-graphql-crawler** — [perf: reduce GraphQL payload cost by 40% via single-pass repo history](https://github.com/Siddiq0075/py-graphql-crawler/pull/15) (2026-12-11, `+312 / -198`)
-- `[OPEN]` **Siddiq0075/discord-sentinel-bot** — [fix: shard worker pool cleanly on SIGTERM](https://github.com/Siddiq0075/discord-sentinel-bot/pull/84) (2026-12-08, `+89 / -17`)
-- `[CLOSED]` **Siddiq0075/mern-telemetry-dashboard** — [experiment: legacy websocket fallback transport](https://github.com/Siddiq0075/mern-telemetry-dashboard/pull/31) (2026-12-05, `+54 / -210`)
+- `[MERGED]` **JmcCampusConnect/dsap_server** — [DASP: Allow resubmission of returned requests and re-modify document replacement function.](https://github.com/JmcCampusConnect/dsap_server/pull/52) (2026-12-04, `+151 / -122`)
+- `[MERGED]` **JmcCampusConnect/dsap_server** — [DASP-34: Implemented admin-managed email notifications.](https://github.com/JmcCampusConnect/dsap_server/pull/51) (2026-11-16, `+2,776 / -115`)
+- `[MERGED]` **JmcCampusConnect/dsap_server** — [DASP-59: Add student password reset endpoint and enhance student serializer.](https://github.com/JmcCampusConnect/dsap_server/pull/50) (2026-11-16, `+38 / -0`)
+- `[MERGED]` **JmcCampusConnect/dsap_server** — [DASP-61: Remove department office and reminder settings.](https://github.com/JmcCampusConnect/dsap_server/pull/47) (2026-11-14, `+220 / -260`)
+- `[MERGED]` **JmcCampusConnect/dsap_server** — [DASP-29: Integrate profile API with audit logging and validation.](https://github.com/JmcCampusConnect/dsap_server/pull/45) (2026-11-15, `+715 / -1`)
 
 </details>
 <!--PRS:END-->

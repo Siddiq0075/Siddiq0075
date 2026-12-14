@@ -44,69 +44,69 @@
 
     <g class="log-row" style="animation-delay: 0.05s;">
       <text x="30" y="87" class="mono c-date">[2026-12-14]</text>
-      <text x="128" y="87" class="mono c-repo">Siddiq0075/rose-termina...</text>
-      <text x="342" y="87" class="mono c-msg">feat(svg): add Super Saiyan Rosé aura filters &amp; prefe...</text>
+      <text x="128" y="87" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="87" class="mono c-msg">feat(ui): overhaul README profile layout and assets</text>
     </g>
     <g class="log-row" style="animation-delay: 0.12s;">
       <rect x="24" y="96" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
-      <text x="30" y="111" class="mono c-date">[2026-12-13]</text>
-      <text x="128" y="111" class="mono c-repo-priv">private/████</text>
-      <text x="342" y="111" class="mono c-msg-priv">[classified]</text>
+      <text x="30" y="111" class="mono c-date">[2026-11-16]</text>
+      <text x="128" y="111" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="111" class="mono c-msg">Merge branch &#39;development&#39; into DASP-34-implement-ema...</text>
     </g>
     <g class="log-row" style="animation-delay: 0.19s;">
-      <text x="30" y="135" class="mono c-date">[2026-12-12]</text>
-      <text x="128" y="135" class="mono c-repo">Siddiq0075/discord-sent...</text>
-      <text x="342" y="135" class="mono c-msg">perf: batch slash-command rate limiter using asyncio...</text>
+      <text x="30" y="135" class="mono c-date">[2026-11-16]</text>
+      <text x="128" y="135" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="135" class="mono c-msg">FEAT: Configure email settings and add Redis and JWT...</text>
     </g>
     <g class="log-row" style="animation-delay: 0.26s;">
       <rect x="24" y="144" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
-      <text x="30" y="159" class="mono c-date">[2026-12-11]</text>
-      <text x="128" y="159" class="mono c-repo">Siddiq0075/cloud-deploy...</text>
-      <text x="342" y="159" class="mono c-msg">chore(ci): harden GraphQL retry backoff on 502/503 re...</text>
+      <text x="30" y="159" class="mono c-date">[2026-11-16]</text>
+      <text x="128" y="159" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="159" class="mono c-msg">FIX: Add student password reset endpoint.</text>
     </g>
     <g class="log-row" style="animation-delay: 0.33s;">
-      <text x="30" y="183" class="mono c-date">[2026-12-09]</text>
-      <text x="128" y="183" class="mono c-repo">Siddiq0075/distributed-...</text>
-      <text x="342" y="183" class="mono c-msg">refactor: unify consistent-hashing ring &amp; health prob...</text>
+      <text x="30" y="183" class="mono c-date">[2026-11-15]</text>
+      <text x="128" y="183" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="183" class="mono c-msg">FEAT: Add admin-managed email notifications.</text>
     </g>
     <g class="log-row" style="animation-delay: 0.4s;">
       <rect x="24" y="192" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
-      <text x="30" y="207" class="mono c-date">[2026-12-08]</text>
-      <text x="128" y="207" class="mono c-repo-priv">private/████</text>
-      <text x="342" y="207" class="mono c-msg-priv">[classified]</text>
+      <text x="30" y="207" class="mono c-date">[2026-11-14]</text>
+      <text x="128" y="207" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="207" class="mono c-msg">Merge branch &#39;development&#39; into DASP-29-integrate-pro...</text>
     </g>
     <g class="log-row" style="animation-delay: 0.47s;">
-      <text x="30" y="231" class="mono c-date">[2026-12-06]</text>
-      <text x="128" y="231" class="mono c-repo">Siddiq0075/zero-trust-g...</text>
-      <text x="342" y="231" class="mono c-msg">security: enforce strict XML escaping &amp; strip C0 cont...</text>
+      <text x="30" y="231" class="mono c-date">[2026-11-14]</text>
+      <text x="128" y="231" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="231" class="mono c-msg">Remove department office and reminder settings.</text>
     </g>
     <g class="log-row" style="animation-delay: 0.54s;">
       <rect x="24" y="240" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
-      <text x="30" y="255" class="mono c-date">[2026-12-04]</text>
-      <text x="128" y="255" class="mono c-repo">Siddiq0075/mern-telemet...</text>
-      <text x="342" y="255" class="mono c-msg">ui: streamline WebSocket reconnect state machine</text>
+      <text x="30" y="255" class="mono c-date">[2026-11-13]</text>
+      <text x="128" y="255" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="255" class="mono c-msg">FIX: Academic department for non-student profiles.</text>
     </g>
     <g class="log-row" style="animation-delay: 0.61s;">
-      <text x="30" y="279" class="mono c-date">[2026-12-02]</text>
-      <text x="128" y="279" class="mono c-repo">Siddiq0075/py-graphql-c...</text>
-      <text x="342" y="279" class="mono c-msg">test: verify pagination cursor boundaries across 1000...</text>
+      <text x="30" y="279" class="mono c-date">[2026-11-13]</text>
+      <text x="128" y="279" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="279" class="mono c-msg">Merge branch &#39;development&#39; into DASP-29-integrate-pro...</text>
     </g>
     <g class="log-row" style="animation-delay: 0.68s;">
       <rect x="24" y="288" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
-      <text x="30" y="303" class="mono c-date">[2026-11-30]</text>
-      <text x="128" y="303" class="mono c-repo">Siddiq0075/edge-worker-...</text>
-      <text x="342" y="303" class="mono c-msg">docs: document fine-grained PAT &amp; SAML SSO authorizat...</text>
+      <text x="30" y="303" class="mono c-date">[2026-11-13]</text>
+      <text x="128" y="303" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="303" class="mono c-msg">Add missing fields for student records in seeder</text>
     </g>
     <g class="log-row" style="animation-delay: 0.75s;">
-      <text x="30" y="327" class="mono c-date">[2026-11-28]</text>
-      <text x="128" y="327" class="mono c-repo">Siddiq0075/cli-task-runner</text>
-      <text x="342" y="327" class="mono c-msg">fix: handle empty defaultBranchRef gracefully on new...</text>
+      <text x="30" y="327" class="mono c-date">[2026-11-13]</text>
+      <text x="128" y="327" class="mono c-repo">JmcCampusConnect/dsap_s...</text>
+      <text x="342" y="327" class="mono c-msg">Merge branch &#39;development&#39; into DASP-42-improve-stude...</text>
     </g>
     <g class="log-row" style="animation-delay: 0.82s;">
       <rect x="24" y="336" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
-      <text x="30" y="351" class="mono c-date">[2026-11-25]</text>
-      <text x="128" y="351" class="mono c-repo">Siddiq0075/awesome-ultr...</text>
-      <text x="342" y="351" class="mono c-msg">feat: stress test long repository names and very long...</text>
+      <text x="30" y="351" class="mono c-date">[2026-10-05]</text>
+      <text x="128" y="351" class="mono c-repo">Siddiq0075/regiBot</text>
+      <text x="342" y="351" class="mono c-msg">FIX: Requirement modified</text>
     </g>
 
   <text x="30" y="376" class="mono muted">&gt; stream: sorted descending by committedDate // privacy_mode=masked</text>
