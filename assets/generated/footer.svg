@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="60" viewBox="0 0 800 60" role="img"
-  aria-label="System Online — Last Synced 2026-12-14 21:01 UTC">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="60" viewBox="0 0 800 60" role="img" aria-label="System Online — Last Synced 2026-12-15 15:10 UTC">
   <defs>
     <style>
       .mono { font-family: 'Courier New', 'SF Mono', Consolas, monospace; }
@@ -17,21 +16,19 @@
     </style>
 
     <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
-      <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1" />
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
     </pattern>
   </defs>
 
-  <rect x="1" y="1" width="798" height="58" rx="10" fill="#0a0a0f" stroke="#ff4fa3"
-    stroke-opacity="0.35" stroke-width="1.2" />
-  <rect x="8" y="8" width="784" height="44" rx="7" fill="#12121a" stroke="#8b5cf6"
-    stroke-opacity="0.22" stroke-width="1" />
+  <rect x="1" y="1" width="798" height="58" rx="10" fill="#0a0a0f" stroke="#ff4fa3" stroke-opacity="0.35" stroke-width="1.2"/>
+  <rect x="8" y="8" width="784" height="44" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.22" stroke-width="1"/>
 
-  <circle cx="28" cy="30" r="5" fill="#00ff9c" class="led-blink" />
-  <circle cx="28" cy="30" r="8" fill="#00ff9c" fill-opacity="0.18" class="led-blink" />
+  <circle cx="28" cy="30" r="5" fill="#00ff9c" class="led-blink"/>
+  <circle cx="28" cy="30" r="8" fill="#00ff9c" fill-opacity="0.18" class="led-blink"/>
   <text x="44" y="34" class="mono sys-ok">SYSTEM ONLINE</text>
   <text x="158" y="34" class="mono sys-meta">// TELEMETRY DAEMON ACTIVE</text>
 
-  <text x="774" y="34" text-anchor="end" class="mono sync-lbl">LAST SYNCED: 2026-12-14 21:01 UTC</text>
+  <text x="774" y="34" text-anchor="end" class="mono sync-lbl">LAST SYNCED: 2026-12-15 15:10 UTC</text>
 
-  <rect x="1" y="1" width="798" height="58" rx="10" fill="url(#scanlines)" pointer-events="none" />
+  <rect x="1" y="1" width="798" height="58" rx="10" fill="url(#scanlines)" pointer-events="none"/>
 </svg>
