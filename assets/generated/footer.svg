@@ -30,5 +30,5 @@
 
   <text x="774" y="34" text-anchor="end" class="mono sync-lbl">LAST SYNCED: 2026-12-16 06:46 UTC</text>
 
-  <rect x="1" y="1" width="798" height="58" rx="10" fill="url(#scanlines)" pointer-events="none"/>
+  <rect x="1" y="1" width="798" height="58" rx="10" fill="url(#scanlines)"/>
 </svg>

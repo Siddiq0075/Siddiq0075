@@ -45,11 +45,9 @@ The default `GITHUB_TOKEN` inside GitHub Actions can only access the current rep
 
 ---
 
-## 3. Add Your Avatar (`assets/face.png` or `assets/face.webp`)
+## 3. Header Portrait
 
-1. Place your character image at `assets/face.png` (or `assets/face.webp`).
-   - At build time, Pillow resizes it to at most `320px` wide and compresses it under `60 KB`, embedding it directly as a base64 `data:` URI inside `assets/generated/header.svg`. Actions publishes that SVG with the others to the `generated` branch; it never commits generated files or README changes to `main`.
-2. If neither `assets/face.png` nor `assets/face.webp` exists, `render.py` logs a warning and renders an original dark hooded silhouette with glowing rose eyes instead.
+The header uses an original dark hooded SVG portrait with glowing rose eyes. It contains no linked or embedded image resources.
 
 ---
 
@@ -93,7 +91,7 @@ python scripts/render.py             # regenerate SVGs from data/data.json
 
 ## 5. Trigger the GitHub Actions Workflow Manually
 
-The workflow `.github/workflows/update-profile.yml` runs automatically every 3 hours and whenever `scripts/**` or `assets/face.*` change on `main`. It publishes the six SVGs under `assets/generated/` to the orphan `generated` branch, force-pushing a single commit so branch history does not grow. It skips the push when the generated files are unchanged. The README image URLs point to `raw.githubusercontent.com`; GitHub may cache those images for a few minutes after an update.
+The workflow `.github/workflows/update-profile.yml` runs automatically every 3 hours and whenever `scripts/**` change on `main`. It publishes the six SVGs under `assets/generated/` to the orphan `generated` branch, force-pushing a single commit so branch history does not grow. It skips the push when the generated files are unchanged. The README image URLs point to `raw.githubusercontent.com`; GitHub may cache those images for a few minutes after an update.
 
 To run it manually right now:
 1. Open your repository on GitHub and click the **Actions** tab.

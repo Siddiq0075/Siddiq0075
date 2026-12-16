@@ -9,7 +9,6 @@ on:
       - main
     paths:
       - "scripts/**"
-      - "assets/face.*"
 
 permissions:
   contents: write

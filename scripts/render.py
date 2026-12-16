@@ -4,9 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import difflib
-import io
 import json
 import logging
 import math
@@ -19,7 +17,6 @@ from pathlib import Path
 from typing import Any, Optional
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from PIL import Image, ImageOps
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -54,8 +51,6 @@ DEFAULT_OUTPUT_DIR = REPO_ROOT / "assets" / "generated"
 DEFAULT_DATA_PATH = REPO_ROOT / "data" / "data.json"
 DEFAULT_README_PATH = REPO_ROOT / "README.md"
 
-MAX_AVATAR_WIDTH = 320
-MAX_AVATAR_BYTES = 60 * 1024
 MAX_HEADER_SVG_BYTES = 200 * 1024
 MAX_SECTION_SVG_BYTES = 150 * 1024
 
@@ -117,101 +112,6 @@ def create_jinja_env() -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
     )
-
-
-def find_avatar_path(repo_root: Path) -> Optional[Path]:
-    """Locate assets/face.png or assets/face.webp if present."""
-    for name in ("face.png", "face.webp"):
-        candidate = repo_root / "assets" / name
-        if candidate.is_file():
-            return candidate
-    return None
-
-
-def encode_avatar_data_uri(avatar_path: Optional[Path]) -> Optional[str]:
-    """Resize and compress avatar image to <=320px wide and <=60KB as a data URI."""
-    if avatar_path is None:
-        logger.warning(
-            "assets/face.png (or assets/face.webp) is missing; rendering hooded SVG fallback silhouette."
-        )
-        return None
-
-    try:
-        with Image.open(avatar_path) as raw_img:
-            img = ImageOps.exif_transpose(raw_img)
-            has_alpha = img.mode in ("RGBA", "LA") or (
-                img.mode == "P" and "transparency" in img.info
-            )
-
-            def _resize(src: Image.Image, max_w: int) -> Image.Image:
-                copy_img = src.copy()
-                if copy_img.width > max_w:
-                    new_h = max(1, round(copy_img.height * (max_w / copy_img.width)))
-                    copy_img = copy_img.resize((max_w, new_h), Image.Resampling.LANCZOS)
-                return copy_img
-
-            for max_w in (MAX_AVATAR_WIDTH, 260, 220):
-                resized = _resize(img, max_w)
-                if has_alpha:
-                    rgba = resized.convert("RGBA")
-                    for colors in (256, 128):
-                        buf = io.BytesIO()
-                        quant = rgba.quantize(colors=colors, method=Image.Quantize.FASTOCTREE)
-                        quant.save(buf, format="PNG", optimize=True)
-                        if len(buf.getvalue()) <= MAX_AVATAR_BYTES:
-                            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-                            logger.info(
-                                "Embedded %s as PNG (%dx%d, %.1f KB)",
-                                avatar_path.name,
-                                rgba.width,
-                                rgba.height,
-                                len(buf.getvalue()) / 1024,
-                            )
-                            return f"data:image/png;base64,{b64}"
-
-                    for quality in (82, 70, 58):
-                        buf = io.BytesIO()
-                        rgba.save(buf, format="WEBP", quality=quality, method=6)
-                        if len(buf.getvalue()) <= MAX_AVATAR_BYTES:
-                            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-                            logger.info(
-                                "Embedded %s as WebP (%dx%d, %.1f KB)",
-                                avatar_path.name,
-                                rgba.width,
-                                rgba.height,
-                                len(buf.getvalue()) / 1024,
-                            )
-                            return f"data:image/webp;base64,{b64}"
-                else:
-                    rgb = resized.convert("RGB")
-                    for quality in (85, 76, 66, 54):
-                        buf = io.BytesIO()
-                        rgb.save(buf, format="JPEG", quality=quality, optimize=True)
-                        if len(buf.getvalue()) <= MAX_AVATAR_BYTES:
-                            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-                            logger.info(
-                                "Embedded %s as JPEG (%dx%d, %.1f KB)",
-                                avatar_path.name,
-                                rgb.width,
-                                rgb.height,
-                                len(buf.getvalue()) / 1024,
-                            )
-                            return f"data:image/jpeg;base64,{b64}"
-
-            # Final fallback if image remained above 60 KB.
-            fallback_rgb = _resize(img, 200).convert("RGB")
-            buf = io.BytesIO()
-            fallback_rgb.save(buf, format="JPEG", quality=45, optimize=True)
-            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-            logger.warning(
-                "Avatar %s compressed aggressively to %.1f KB",
-                avatar_path.name,
-                len(buf.getvalue()) / 1024,
-            )
-            return f"data:image/jpeg;base64,{b64}"
-    except Exception as exc:
-        logger.warning("Failed to load avatar %s (%s); using SVG fallback silhouette.", avatar_path, exc)
-        return None
 
 
 def load_profile_data(data_path: Path) -> dict[str, Any]:
@@ -599,9 +499,8 @@ def _build_level_ordered_snake(
 def render_header_svg(
     env: Environment,
     data: dict[str, Any],
-    avatar_data_uri: Optional[str],
 ) -> str:
-    """Render header.svg with terminal typing animation and embedded avatar."""
+    """Render header.svg with terminal typing animation and vector portrait."""
     username = clean_text(data["username"])
     tagline = clean_text(os.environ.get("PROFILE_TAGLINE") or DEFAULT_HEADER_TAGLINE)
     status_line = clean_text(HEADER_STATUS_LINE)
@@ -618,7 +517,6 @@ def render_header_svg(
         tagline=truncate(tagline, 56),
         status_line=truncate(status_line, 52),
         cursor_x=cursor_x,
-        avatar_data_uri=avatar_data_uri,
     )
 
 
@@ -795,19 +693,17 @@ def prepare_commit_items(
     raw_commits: list[dict[str, Any]],
     private_display: str,
 ) -> list[dict[str, Any]]:
-    """Sanitize, mask, and format commits for SVG and README rendering."""
+    """Sanitize, mask, and format commits for SVG rendering."""
     prepared: list[dict[str, Any]] = []
     for idx, item in enumerate(raw_commits[:12]):
         is_private = bool(item.get("is_private"))
         masked = is_private and private_display != "full"
         repo_raw = str(item.get("repo") or "unknown/repo")
         msg_raw = first_line(str(item.get("message") or ""))
-        url_raw = str(item.get("url") or "")
-
-        repo_safe, msg_safe, url_safe = mask_item(
+        repo_safe, msg_safe, _ = mask_item(
             repo=repo_raw,
             title=msg_raw,
-            url=url_raw,
+            url=str(item.get("url") or ""),
             is_private=is_private,
             private_display=private_display,
         )
@@ -818,7 +714,6 @@ def prepare_commit_items(
                 "repo_full": truncate(repo_safe, 60),
                 "message": truncate(msg_safe or "(no message)", 56),
                 "message_full": truncate(msg_safe or "(no message)", 90),
-                "url": url_safe,
                 "masked": masked,
                 "y": 87 + idx * 24,
                 "delay": round(0.05 + idx * 0.07, 2),
@@ -846,7 +741,7 @@ def prepare_pr_items(
     raw_prs: list[dict[str, Any]],
     private_display: str,
 ) -> list[dict[str, Any]]:
-    """Sanitize, mask, and format pull requests for SVG and README rendering."""
+    """Sanitize, mask, and format pull requests for SVG rendering."""
     prepared: list[dict[str, Any]] = []
     for idx, item in enumerate(raw_prs[:10]):
         is_private = bool(item.get("is_private"))
@@ -856,7 +751,7 @@ def prepare_pr_items(
             state = "CLOSED"
         badge_color, badge_bg = PR_BADGE_STYLES[state]
 
-        repo_safe, title_safe, url_safe = mask_item(
+        repo_safe, title_safe, _ = mask_item(
             repo=str(item.get("repo") or "unknown/repo"),
             title=str(item.get("title") or "(untitled)"),
             url=str(item.get("url") or ""),
@@ -881,7 +776,6 @@ def prepare_pr_items(
                 "title_full": truncate(title_safe, 100),
                 "repo": repo_disp,
                 "repo_full": truncate(repo_safe, 60),
-                "url": url_safe,
                 "state": state,
                 "badge_color": badge_color,
                 "badge_bg": badge_bg,
@@ -935,7 +829,7 @@ def build_readme_sections(
     username: str,
 ) -> dict[str, str]:
     """Build static profile-linked image blocks for each README marker pair."""
-    profile_url = f"https://github.com/{username}"
+    profile_url = "https://github.com/Siddiq0075"
     raw_base = f"https://raw.githubusercontent.com/{username}/{username}/generated/assets/generated"
 
     def _image(name: str, alt: str) -> str:
@@ -1076,14 +970,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     username = clean_text(data["username"])
 
     env = create_jinja_env()
-    avatar_path = find_avatar_path(REPO_ROOT)
-    avatar_uri = encode_avatar_data_uri(avatar_path)
-
     commits = prepare_commit_items(data.get("commits") or [], private_display)
     prs = prepare_pr_items(data.get("prs") or [], private_display)
 
     rendered_core: dict[str, str] = {
-        "header.svg": render_header_svg(env, data, avatar_uri),
+        "header.svg": render_header_svg(env, data),
         "stats.svg": render_stats_svg(env, data),
         "contributions.svg": render_contributions_svg(env, data),
         "commits.svg": render_commits_svg(env, commits, private_display),

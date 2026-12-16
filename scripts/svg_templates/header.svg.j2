@@ -146,11 +146,7 @@
   <rect x="571" y="51" width="200" height="190" rx="16" fill="#12121a" stroke="#ff4fa3" stroke-opacity="0.72" stroke-width="1.5"/>
   <rect x="574" y="54" width="194" height="184" rx="14" fill="#0a0a0f"/>
 
-  {% if avatar_data_uri %}
-  <image href="{{ avatar_data_uri }}" x="574" y="54" width="194" height="184" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatar-clip)"/>
-  <rect x="574" y="54" width="194" height="184" rx="14" fill="none" stroke="#8b5cf6" stroke-opacity="0.45" stroke-width="1"/>
-  {% else %}
-  <!-- Original hooded fallback silhouette when assets/face.png or .webp is absent -->
+  <!-- Hooded vector portrait -->
   <g clip-path="url(#avatar-clip)">
     <ellipse cx="671" cy="150" rx="76" ry="76" fill="#ff2d95" fill-opacity="0.14" filter="url(#rose-blur)" class="aura-pulse"/>
     <path d="M594 238 C602 184 630 162 671 162 C712 162 740 184 748 238 Z" fill="#141420" stroke="#ff4fa3" stroke-opacity="0.45" stroke-width="1.2"/>
@@ -161,12 +157,12 @@
       <path d="M695 132 L679 137 L692 140 Z" fill="#ff4fa3"/>
     </g>
   </g>
-  {% endif %}
+  <rect x="574" y="54" width="194" height="184" rx="14" fill="none" stroke="#8b5cf6" stroke-opacity="0.45" stroke-width="1"/>
 
   <!-- Corner brackets around portrait -->
   <path d="M567 66 L567 48 L585 48" fill="none" stroke="#00ff9c" stroke-opacity="0.7" stroke-width="1.5"/>
   <path d="M775 226 L775 244 L757 244" fill="none" stroke="#ff4fa3" stroke-opacity="0.8" stroke-width="1.5"/>
 
   <!-- Scanlines overlay -->
-  <rect x="1" y="1" width="798" height="258" rx="12" fill="url(#scanlines)" pointer-events="none"/>
+  <rect x="1" y="1" width="798" height="258" rx="12" fill="url(#scanlines)"/>
 </svg>
