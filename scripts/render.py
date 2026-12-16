@@ -543,9 +543,31 @@ def build_readme_sections(
     prs: list[dict[str, Any]],
 ) -> dict[str, str]:
     """Build markdown blocks for each README marker pair."""
+    # Fallback lists must never link into (or list) the profile repo itself
+    # (`<username>/<username>`): clicking through from the profile page would
+    # land the visitor inside that repository instead of staying on the
+    # profile. Only non-masked items from other public repos may link, and
+    # only to their actual commit/PR URL.
+    profile_repo = f"{username}/{username}".lower()
+
+    def _is_profile_repo_item(item: dict[str, Any]) -> bool:
+        if str(item.get("repo_full") or "").strip().lower() == profile_repo:
+            return True
+        url = str(item.get("url") or "").strip().lower()
+        return f"github.com/{profile_repo}" in url
+
+    def _is_linkable(item: dict[str, Any]) -> bool:
+        return (
+            bool(item.get("url"))
+            and not item.get("masked")
+            and not _is_profile_repo_item(item)
+        )
+
     commit_lines: list[str] = []
-    for item in commits[:5]:
-        if item["masked"] or not item["url"]:
+    for item in commits:
+        if _is_profile_repo_item(item):
+            continue
+        if not _is_linkable(item):
             commit_lines.append(
                 f"- `[{item['date']}]` `{item['repo_full']}` — `{item['message_full']}`"
             )
@@ -553,14 +575,18 @@ def build_readme_sections(
             commit_lines.append(
                 f"- `[{item['date']}]` **{item['repo_full']}** — [{item['message_full']}]({item['url']})"
             )
+        if len(commit_lines) >= 5:
+            break
     commit_fallback = (
         "\n".join(commit_lines) if commit_lines else "- _No recent commits indexed._"
     )
 
     pr_lines: list[str] = []
-    for item in prs[:5]:
+    for item in prs:
+        if _is_profile_repo_item(item):
+            continue
         diff_str = f"`+{item['additions']} / -{item['deletions']}`"
-        if item["masked"] or not item["url"]:
+        if not _is_linkable(item):
             pr_lines.append(
                 f"- `[{item['state']}]` `{item['repo_full']}` — `{item['title_full']}` ({item['date']}, {diff_str})"
             )
@@ -568,6 +594,8 @@ def build_readme_sections(
             pr_lines.append(
                 f"- `[{item['state']}]` **{item['repo_full']}** — [{item['title_full']}]({item['url']}) ({item['date']}, {diff_str})"
             )
+        if len(pr_lines) >= 5:
+            break
     pr_fallback = "\n".join(pr_lines) if pr_lines else "- _No pull requests indexed._"
 
     return {

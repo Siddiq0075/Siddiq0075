@@ -24,9 +24,6 @@
 <details>
 <summary>Latest 5 Commits (plain-text fallback)</summary>
 
-- `[2026-12-14]` **Siddiq0075/Siddiq0075** — [Merge branch 'main' of https://github.com/Siddiq0075/Siddiq0075](https://github.com/Siddiq0075/Siddiq0075/commit/4b604a17acb1032f94cd1fdb5f8dd0f2a81e3415)
-- `[2026-12-14]` **Siddiq0075/Siddiq0075** — [chore(assets): update timestamp in footer svg](https://github.com/Siddiq0075/Siddiq0075/commit/0d0c546197fe0a315668785404cd948aa42cdfa4)
-- `[2026-12-14]` **Siddiq0075/Siddiq0075** — [feat(ui): overhaul README profile layout and assets](https://github.com/Siddiq0075/Siddiq0075/commit/e51b9e78b6c7e9f9dc1eabcca2cfee6f438611a4)
 - `[2026-11-16]` **JmcCampusConnect/dsap_client** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_client/commit/0a251e11e9656f23028f6d6349540cc4d0d95f6e)
 - `[2026-11-16]` **JmcCampusConnect/dsap_client** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_client/commit/6d8f295240f4c9463a5aa45ccead8018b60304c9)
 
