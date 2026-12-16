@@ -8,3 +8,6 @@ __pycache__/
 .venv/
 venv/
 .env
+
+# Local fetched GitHub data cache (contains private repo metadata)
+data/

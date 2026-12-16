@@ -12,7 +12,7 @@ import logging
 import os
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
@@ -31,10 +31,21 @@ from scripts.utils import (  # noqa: E402
     format_utc_now,
     get_private_display,
     mask_item,
-    resolve_username,
     truncate,
     validate_svg_xml,
 )
+
+# ---------------------------------------------------------------------------
+# Static Profile & Terminal Text Configuration (edit these values directly)
+# ---------------------------------------------------------------------------
+# Header tagline can also be overridden at runtime via the PROFILE_TAGLINE env var.
+DEFAULT_HEADER_TAGLINE = "Full-Stack Engineer // Cloud & Systems Automation"
+HEADER_STATUS_LINE = "SUPER SAIYAN ROSE // READY TO SHIP"
+TERMINAL_HOST = "root@goku-black"
+TERMINAL_OS_BADGE = "[ROSE-OS v2.4]"
+HEADER_NODE_LINE = "NODE: GITHUB-GRAPHQL // ENCRYPTION: ROSE-CIPHER // LIVE TELEMETRY"
+FOOTER_STATUS_LABEL = "SYSTEM ONLINE"
+FOOTER_META_LABEL = "// TELEMETRY DAEMON ACTIVE"
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "svg_templates"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "assets" / "generated"
@@ -97,7 +108,7 @@ def encode_avatar_data_uri(avatar_path: Optional[Path]) -> Optional[str]:
     """Resize and compress avatar image to <=320px wide and <=60KB as a data URI."""
     if avatar_path is None:
         logger.warning(
-            "assets/face.png (or assets/face.webp) is missing; rendering hooded SVG placeholder."
+            "assets/face.png (or assets/face.webp) is missing; rendering hooded SVG fallback silhouette."
         )
         return None
 
@@ -175,260 +186,53 @@ def encode_avatar_data_uri(avatar_path: Optional[Path]) -> Optional[str]:
             )
             return f"data:image/jpeg;base64,{b64}"
     except Exception as exc:
-        logger.warning("Failed to load avatar %s (%s); using SVG placeholder.", avatar_path, exc)
+        logger.warning("Failed to load avatar %s (%s); using SVG fallback silhouette.", avatar_path, exc)
         return None
 
 
-def build_sample_data(username: str) -> dict[str, Any]:
-    """Generate deterministic mock profile data for local preview (--sample)."""
-    today = datetime.now(timezone.utc).date()
-    # Align to Sunday start for 52 complete weeks.
-    days_since_sun = (today.weekday() + 1) % 7
-    current_week_sun = today - timedelta(days=days_since_sun)
-    start_sun = current_week_sun - timedelta(weeks=51)
+def load_profile_data(data_path: Path) -> dict[str, Any]:
+    """Load and validate real GitHub profile data from data/data.json."""
+    if not data_path.is_file():
+        raise ValueError(
+            f"Input data file not found: {data_path}. Run `python scripts/fetch_data.py` first."
+        )
 
-    weeks: list[dict[str, Any]] = []
-    for w in range(52):
-        days = []
-        for d in range(7):
-            cur_date = start_sun + timedelta(days=w * 7 + d)
-            if cur_date > today:
-                count = 0
-            else:
-                seed = (w * 7 + d * 3 + (w % 5)) % 14
-                count = 0 if seed < 4 else (seed - 3)
-            days.append(
-                {
-                    "date": cur_date.strftime("%Y-%m-%d"),
-                    "count": count,
-                    "weekday": d,
-                }
+    raw_text = data_path.read_text(encoding="utf-8")
+    if not raw_text.strip():
+        raise ValueError(
+            f"Input data file is empty: {data_path}. Run `python scripts/fetch_data.py` first."
+        )
+
+    try:
+        data = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Input data file is malformed JSON ({data_path}): {exc}") from exc
+
+    if not isinstance(data, dict):
+        raise ValueError(
+            f"Input data file must contain a JSON object ({data_path}), got {type(data).__name__}."
+        )
+
+    username = clean_text(str(data.get("username") or ""))
+    if not username:
+        raise ValueError(
+            f"Input data file is missing a valid 'username' field ({data_path})."
+        )
+
+    required_types: tuple[tuple[str, type], ...] = (
+        ("stats", dict),
+        ("calendar_weeks", list),
+        ("commits", list),
+        ("prs", list),
+    )
+    for key, expected_type in required_types:
+        if key not in data or not isinstance(data[key], expected_type):
+            raise ValueError(
+                f"Input data file is missing or has invalid '{key}' field ({data_path}); "
+                f"expected {expected_type.__name__}."
             )
-        weeks.append({"days": days})
 
-    total_last_year = sum(day["count"] for wk in weeks for day in wk["days"])
-
-    sample_commits = [
-        {
-            "repo": f"{username}/rose-terminal-engine",
-            "is_private": False,
-            "message": "feat(svg): add Super Saiyan Rosé aura filters & prefers-reduced-motion",
-            "committed_at": f"{today.strftime('%Y-%m-%d')}T18:42:00Z",
-            "url": f"https://github.com/{username}/rose-terminal-engine/commit/1111111",
-        },
-        {
-            "repo": f"{username}/stealth-core-backend-microservices-api",
-            "is_private": True,
-            "message": "fix(auth): rotate JWT signing keys for zero-downtime rollout",
-            "committed_at": f"{(today - timedelta(days=1)).strftime('%Y-%m-%d')}T14:10:00Z",
-            "url": f"https://github.com/{username}/stealth-core/commit/2222222",
-        },
-        {
-            "repo": f"{username}/discord-sentinel-bot",
-            "is_private": False,
-            "message": "perf: batch slash-command rate limiter using asyncio queue ⚡",
-            "committed_at": f"{(today - timedelta(days=2)).strftime('%Y-%m-%d')}T09:15:00Z",
-            "url": f"https://github.com/{username}/discord-sentinel-bot/commit/3333333",
-        },
-        {
-            "repo": f"{username}/cloud-deploy-orchestrator",
-            "is_private": False,
-            "message": "chore(ci): harden GraphQL retry backoff on 502/503 responses",
-            "committed_at": f"{(today - timedelta(days=3)).strftime('%Y-%m-%d')}T21:05:00Z",
-            "url": f"https://github.com/{username}/cloud-deploy-orchestrator/commit/4444444",
-        },
-        {
-            "repo": f"{username}/distributed-cache-mesh",
-            "is_private": False,
-            "message": "refactor: unify consistent-hashing ring & health probes 日本語テスト",
-            "committed_at": f"{(today - timedelta(days=5)).strftime('%Y-%m-%d')}T11:30:00Z",
-            "url": f"https://github.com/{username}/distributed-cache-mesh/commit/5555555",
-        },
-        {
-            "repo": f"{username}/internal-billing-ledger",
-            "is_private": True,
-            "message": "feat: idempotency guard for webhook replays",
-            "committed_at": f"{(today - timedelta(days=6)).strftime('%Y-%m-%d')}T16:40:00Z",
-            "url": f"https://github.com/{username}/internal-billing-ledger/commit/6666666",
-        },
-        {
-            "repo": f"{username}/zero-trust-gateway",
-            "is_private": False,
-            "message": "security: enforce strict XML escaping & strip C0 control bytes",
-            "committed_at": f"{(today - timedelta(days=8)).strftime('%Y-%m-%d')}T08:22:00Z",
-            "url": f"https://github.com/{username}/zero-trust-gateway/commit/7777777",
-        },
-        {
-            "repo": f"{username}/mern-telemetry-dashboard",
-            "is_private": False,
-            "message": "ui: streamline WebSocket reconnect state machine",
-            "committed_at": f"{(today - timedelta(days=10)).strftime('%Y-%m-%d')}T19:50:00Z",
-            "url": f"https://github.com/{username}/mern-telemetry-dashboard/commit/8888888",
-        },
-        {
-            "repo": f"{username}/py-graphql-crawler",
-            "is_private": False,
-            "message": "test: verify pagination cursor boundaries across 1000+ issues",
-            "committed_at": f"{(today - timedelta(days=12)).strftime('%Y-%m-%d')}T13:12:00Z",
-            "url": f"https://github.com/{username}/py-graphql-crawler/commit/9999999",
-        },
-        {
-            "repo": f"{username}/edge-worker-router",
-            "is_private": False,
-            "message": "docs: document fine-grained PAT & SAML SSO authorization steps",
-            "committed_at": f"{(today - timedelta(days=14)).strftime('%Y-%m-%d')}T17:04:00Z",
-            "url": f"https://github.com/{username}/edge-worker-router/commit/aaaaaaa",
-        },
-        {
-            "repo": f"{username}/cli-task-runner",
-            "is_private": False,
-            "message": "fix: handle empty defaultBranchRef gracefully on new repos",
-            "committed_at": f"{(today - timedelta(days=16)).strftime('%Y-%m-%d')}T10:18:00Z",
-            "url": f"https://github.com/{username}/cli-task-runner/commit/bbbbbbb",
-        },
-        {
-            "repo": f"{username}/awesome-ultra-long-monorepo-for-stress-testing-truncation",
-            "is_private": False,
-            "message": "feat: stress test long repository names and very long commit headlines with trailing ellipsis",
-            "committed_at": f"{(today - timedelta(days=19)).strftime('%Y-%m-%d')}T22:45:00Z",
-            "url": f"https://github.com/{username}/awesome-ultra-long/commit/ccccccc",
-        },
-    ]
-
-    sample_prs = [
-        {
-            "title": "feat: implement self-contained anime terminal SVG pipeline",
-            "url": f"https://github.com/{username}/{username}/pull/42",
-            "state": "MERGED",
-            "created_at": f"{(today - timedelta(days=1)).strftime('%Y-%m-%d')}T10:00:00Z",
-            "merged_at": f"{today.strftime('%Y-%m-%d')}T12:15:00Z",
-            "additions": 640,
-            "deletions": 88,
-            "repo": f"{username}/{username}",
-            "is_private": False,
-        },
-        {
-            "title": "security: rotate production signing secrets",
-            "url": f"https://github.com/{username}/stealth-core/pull/19",
-            "state": "OPEN",
-            "created_at": f"{(today - timedelta(days=2)).strftime('%Y-%m-%d')}T15:30:00Z",
-            "merged_at": "",
-            "additions": 124,
-            "deletions": 45,
-            "repo": f"{username}/stealth-core",
-            "is_private": True,
-        },
-        {
-            "title": "perf: reduce GraphQL payload cost by 40% via single-pass repo history",
-            "url": f"https://github.com/{username}/py-graphql-crawler/pull/15",
-            "state": "MERGED",
-            "created_at": f"{(today - timedelta(days=4)).strftime('%Y-%m-%d')}T09:12:00Z",
-            "merged_at": f"{(today - timedelta(days=3)).strftime('%Y-%m-%d')}T11:40:00Z",
-            "additions": 312,
-            "deletions": 198,
-            "repo": f"{username}/py-graphql-crawler",
-            "is_private": False,
-        },
-        {
-            "title": "fix: shard worker pool cleanly on SIGTERM",
-            "url": f"https://github.com/{username}/discord-sentinel-bot/pull/84",
-            "state": "OPEN",
-            "created_at": f"{(today - timedelta(days=6)).strftime('%Y-%m-%d')}T20:05:00Z",
-            "merged_at": "",
-            "additions": 89,
-            "deletions": 17,
-            "repo": f"{username}/discord-sentinel-bot",
-            "is_private": False,
-        },
-        {
-            "title": "experiment: legacy websocket fallback transport",
-            "url": f"https://github.com/{username}/mern-telemetry-dashboard/pull/31",
-            "state": "CLOSED",
-            "created_at": f"{(today - timedelta(days=9)).strftime('%Y-%m-%d')}T14:22:00Z",
-            "merged_at": "",
-            "additions": 54,
-            "deletions": 210,
-            "repo": f"{username}/mern-telemetry-dashboard",
-            "is_private": False,
-        },
-        {
-            "title": "feat(auth): add PKCE verifier & SAML org token validation check",
-            "url": f"https://github.com/{username}/zero-trust-gateway/pull/27",
-            "state": "MERGED",
-            "created_at": f"{(today - timedelta(days=11)).strftime('%Y-%m-%d')}T08:45:00Z",
-            "merged_at": f"{(today - timedelta(days=10)).strftime('%Y-%m-%d')}T16:10:00Z",
-            "additions": 418,
-            "deletions": 62,
-            "repo": f"{username}/zero-trust-gateway",
-            "is_private": False,
-        },
-        {
-            "title": "chore: add automated idempotency integration suite",
-            "url": f"https://github.com/{username}/internal-billing-ledger/pull/8",
-            "state": "MERGED",
-            "created_at": f"{(today - timedelta(days=15)).strftime('%Y-%m-%d')}T13:00:00Z",
-            "merged_at": f"{(today - timedelta(days=14)).strftime('%Y-%m-%d')}T18:20:00Z",
-            "additions": 275,
-            "deletions": 19,
-            "repo": f"{username}/internal-billing-ledger",
-            "is_private": True,
-        },
-        {
-            "title": "feat(edge): zero-allocation route matcher for wildcard domains & paths",
-            "url": f"https://github.com/{username}/edge-worker-router/pull/12",
-            "state": "MERGED",
-            "created_at": f"{(today - timedelta(days=18)).strftime('%Y-%m-%d')}T11:15:00Z",
-            "merged_at": f"{(today - timedelta(days=17)).strftime('%Y-%m-%d')}T19:05:00Z",
-            "additions": 520,
-            "deletions": 134,
-            "repo": f"{username}/edge-worker-router",
-            "is_private": False,
-        },
-        {
-            "title": "fix: sanitize CJK & emoji strings in terminal log exporter",
-            "url": f"https://github.com/{username}/cli-task-runner/pull/9",
-            "state": "MERGED",
-            "created_at": f"{(today - timedelta(days=22)).strftime('%Y-%m-%d')}T07:50:00Z",
-            "merged_at": f"{(today - timedelta(days=21)).strftime('%Y-%m-%d')}T09:10:00Z",
-            "additions": 96,
-            "deletions": 24,
-            "repo": f"{username}/cli-task-runner",
-            "is_private": False,
-        },
-        {
-            "title": "docs: architecture overview & deployment runbook for high-throughput cluster",
-            "url": f"https://github.com/{username}/cloud-deploy-orchestrator/pull/5",
-            "state": "MERGED",
-            "created_at": f"{(today - timedelta(days=26)).strftime('%Y-%m-%d')}T16:40:00Z",
-            "merged_at": f"{(today - timedelta(days=25)).strftime('%Y-%m-%d')}T20:00:00Z",
-            "additions": 185,
-            "deletions": 12,
-            "repo": f"{username}/cloud-deploy-orchestrator",
-            "is_private": False,
-        },
-    ]
-
-    return {
-        "username": username,
-        "display_name": username,
-        "created_at": "2021-06-15T00:00:00Z",
-        "synced_at": format_utc_now(),
-        "stats": {
-            "contributions_last_year": total_last_year,
-            "contributions_all_time": total_last_year + 1840,
-            "commits_last_year": 482,
-            "commits_all_time": 1964,
-            "prs_total": 74,
-            "prs_merged": 63,
-            "prs_open": 4,
-            "prs_closed": 7,
-            "current_streak": 21,
-            "longest_streak": 47,
-        },
-        "calendar_weeks": weeks,
-        "commits": sample_commits,
-        "prs": sample_prs,
-    }
+    return data
 
 
 def _heatmap_level(count: int, max_count: int) -> int:
@@ -453,18 +257,18 @@ def render_header_svg(
     avatar_data_uri: Optional[str],
 ) -> str:
     """Render header.svg with terminal typing animation and embedded avatar."""
-    username = clean_text(data.get("username") or "developer")
-    tagline = clean_text(
-        os.environ.get("PROFILE_TAGLINE")
-        or "Full-Stack Engineer // Cloud & Systems Automation"
-    )
-    status_line = "SUPER SAIYAN ROSE // READY TO SHIP"
+    username = clean_text(data["username"])
+    tagline = clean_text(os.environ.get("PROFILE_TAGLINE") or DEFAULT_HEADER_TAGLINE)
+    status_line = clean_text(HEADER_STATUS_LINE)
     # Approximate horizontal cursor offset for 12px monospace font.
     cursor_x = min(538, round(26 + (2 + len(status_line)) * 7.25 + 6))
 
     template = env.get_template("header.svg.j2")
     return template.render(
         alt_text=f"{username} — Anime Hacker Terminal Header",
+        terminal_host=TERMINAL_HOST,
+        terminal_os_badge=TERMINAL_OS_BADGE,
+        header_node_line=HEADER_NODE_LINE,
         username=truncate(username, 28),
         tagline=truncate(tagline, 56),
         status_line=truncate(status_line, 52),
@@ -526,6 +330,7 @@ def render_stats_svg(env: Environment, data: dict[str, Any]) -> str:
     template = env.get_template("stats.svg.j2")
     return template.render(
         alt_text="GitHub Telemetry Stats: Contributions, Commits, PRs, and Streaks",
+        terminal_host=TERMINAL_HOST,
         cards=cards,
     )
 
@@ -583,6 +388,7 @@ def render_contributions_svg(env: Environment, data: dict[str, Any]) -> str:
     template = env.get_template("contributions.svg.j2")
     return template.render(
         alt_text=f"52-Week Contribution Heatmap ({total_last_year} contributions)",
+        terminal_host=TERMINAL_HOST,
         total_last_year=total_last_year,
         month_labels=month_labels,
         cells=cells,
@@ -636,6 +442,7 @@ def render_commits_svg(
     template = env.get_template("commits.svg.j2")
     return template.render(
         alt_text="Latest 12 Commits Across Repositories",
+        terminal_host=TERMINAL_HOST,
         commits=commits,
         privacy_mode=private_display,
     )
@@ -713,6 +520,7 @@ def render_prs_svg(
     template = env.get_template("prs.svg.j2")
     return template.render(
         alt_text="Pull Request History (Latest 10 PRs)",
+        terminal_host=TERMINAL_HOST,
         summary=summary,
         prs=prs,
     )
@@ -723,6 +531,8 @@ def render_footer_svg(env: Environment, synced_at: str) -> str:
     template = env.get_template("footer.svg.j2")
     return template.render(
         alt_text=f"System Online — Last Synced {synced_at}",
+        footer_status_label=FOOTER_STATUS_LABEL,
+        footer_meta_label=FOOTER_META_LABEL,
         synced_at=clean_text(synced_at),
     )
 
@@ -851,12 +661,7 @@ def _extract_existing_synced_at(footer_path: Path) -> Optional[str]:
 def main(argv: Optional[list[str]] = None) -> int:
     """CLI entrypoint to render SVGs and update README markers."""
     parser = argparse.ArgumentParser(
-        description="Render anime-hacker SVG sections and inject them into README.md."
-    )
-    parser.add_argument(
-        "--sample",
-        action="store_true",
-        help="Render using built-in mock data instead of data/data.json.",
+        description="Render anime-hacker SVG sections from data/data.json and inject them into README.md."
     )
     parser.add_argument(
         "--input",
@@ -894,20 +699,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             "PRIVATE_DISPLAY=full is enabled! Private repo names, commit messages, PR titles, and URLs will be rendered unmasked."
         )
 
-    if args.sample:
-        try:
-            username = resolve_username(repo_root=REPO_ROOT)
-        except RuntimeError:
-            username = "developer"
-        data = build_sample_data(username)
-        logger.info("Rendering from built-in sample data for username=%s", username)
-    else:
-        if not args.input.is_file():
-            logger.error("Input data file not found: %s", args.input)
-            return 1
-        with args.input.open("r", encoding="utf-8") as fh:
-            data = json.load(fh)
-        username = clean_text(data.get("username") or resolve_username(repo_root=REPO_ROOT))
+    try:
+        data = load_profile_data(args.input)
+    except (OSError, ValueError) as exc:
+        logger.error("%s", exc)
+        logger.error("Existing SVG files and README.md were left untouched.")
+        return 1
+
+    username = clean_text(data["username"])
 
     env = create_jinja_env()
     avatar_path = find_avatar_path(REPO_ROOT)
@@ -945,7 +744,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     footer_path = args.output_dir / "footer.svg"
     prev_synced_at = _extract_existing_synced_at(footer_path)
-    if not args.sample and not data_changed and prev_synced_at:
+    if not data_changed and prev_synced_at:
         synced_at = prev_synced_at
         logger.info("No underlying profile data changed; preserving timestamp (%s).", synced_at)
     else:

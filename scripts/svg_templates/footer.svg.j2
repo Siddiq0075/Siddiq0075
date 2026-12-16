@@ -25,8 +25,8 @@
 
   <circle cx="28" cy="30" r="5" fill="#00ff9c" class="led-blink"/>
   <circle cx="28" cy="30" r="8" fill="#00ff9c" fill-opacity="0.18" class="led-blink"/>
-  <text x="44" y="34" class="mono sys-ok">SYSTEM ONLINE</text>
-  <text x="158" y="34" class="mono sys-meta">// TELEMETRY DAEMON ACTIVE</text>
+  <text x="44" y="34" class="mono sys-ok">{{ footer_status_label }}</text>
+  <text x="158" y="34" class="mono sys-meta">{{ footer_meta_label }}</text>
 
   <text x="774" y="34" text-anchor="end" class="mono sync-lbl">LAST SYNCED: {{ synced_at }}</text>
 
