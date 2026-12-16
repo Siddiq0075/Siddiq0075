@@ -15,12 +15,34 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .cell { animation: none !important; opacity: 1 !important; transform: none !important; }
+        .snake { display: none !important; }
+        .c1 { fill: #4a153b !important; stroke: #641c50 !important; opacity: 1 !important; }
+        .c2 { fill: #8b2266 !important; stroke: #a62b7b !important; opacity: 1 !important; }
+        .c3 { fill: #d63384 !important; stroke: #ff4fa3 !important; opacity: 1 !important; }
+        .c4 { fill: #ff2d95 !important; stroke: #ff85c2 !important; opacity: 1 !important; }
       }
     </style>
 
     <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
       <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
     </pattern>
+{% if snake %}
+    <filter id="snake-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2" result="blur">
+        <animate attributeName="stdDeviation" values="2;2;5.5;2;2" keyTimes="{{ snake.glow_key_times }}" begin="{{ snake.head_begin }}" dur="{{ snake.dur }}" repeatCount="indefinite"/>
+      </feGaussianBlur>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+{% if not snake.is_stationary %}
+    <path id="snake-path" d="{{ snake.path_d }}" fill="none"/>
+{% endif %}
+    <clipPath id="grid-clip">
+      <rect x="46" y="72" width="734" height="106" rx="4"/>
+    </clipPath>
+{% endif %}
   </defs>
 
   <rect x="1" y="1" width="798" height="218" rx="12" fill="#0a0a0f" stroke="#ff4fa3" stroke-opacity="0.38" stroke-width="1.2"/>
@@ -49,11 +71,55 @@
   <text x="24" y="157" class="mono axis-lbl">Fri</text>
 
   <!-- 52x7 Heatmap cells -->
+  <g stroke-width="0.6">
   {% for cell in cells %}
-  <rect class="cell" x="{{ cell.x }}" y="{{ cell.y }}" width="11" height="11" rx="2.5" fill="{{ cell.color }}" stroke="{{ cell.stroke }}" stroke-width="0.6" style="animation-delay: {{ cell.delay }}s;">
-    <title>{{ cell.date }}: {{ cell.count }} contributions</title>
-  </rect>
+  {% if cell.has_contrib %}
+  <g class="cell"{% if cell.delay %} style="animation-delay:{{ cell.delay }}s"{% endif %}><rect class="{{ cell.level_class }}" x="{{ cell.x }}" y="{{ cell.y }}" width="11" height="11" rx="2.5" fill="{{ cell.color }}" stroke="{{ cell.stroke }}"><title>{{ cell.date }}: {{ cell.count }} contributions</title><animate attributeName="opacity" values="{{ cell.opacity_values }}" keyTimes="{{ cell.key_times }}" begin="{{ cell.eat_begin }}" dur="{{ snake.dur }}" repeatCount="indefinite"/></rect></g>
+  {% else %}
+  <rect class="cell" x="{{ cell.x }}" y="{{ cell.y }}" width="11" height="11" rx="2.5" fill="{{ cell.color }}" stroke="{{ cell.stroke }}"{% if cell.delay %} style="animation-delay:{{ cell.delay }}s"{% endif %}><title>{{ cell.date }}: {{ cell.count }} contributions</title></rect>
+  {% endif %}
   {% endfor %}
+  </g>
+{% if snake %}
+
+  <!-- Super Saiyan Rose SMIL Snake -->
+  <g class="snake" clip-path="url(#grid-clip)" pointer-events="none">
+    {% if snake.is_stationary %}
+    <g transform="translate({{ snake.start_x }} {{ snake.start_y }})">
+      {% for seg in snake.segments %}
+      <rect x="{{ seg.offset }}" y="{{ seg.offset }}" width="{{ seg.size }}" height="{{ seg.size }}" rx="{{ seg.rx }}" fill="{{ seg.fill }}" opacity="0"><animate attributeName="opacity" values="{{ seg.opacity_values }}" keyTimes="{{ seg.opacity_key_times }}" begin="{{ seg.begin }}" dur="{{ snake.dur }}" repeatCount="indefinite"/></rect>
+      {% endfor %}
+      <g opacity="0" filter="url(#snake-glow)">
+        <g>
+          <rect x="-5.5" y="-5.5" width="11" height="11" rx="2.8" fill="{{ snake.head_color }}"/>
+          <circle cx="2.4" cy="-2.2" r="1.25" fill="{{ snake.eye_color }}"/>
+          <circle cx="2.4" cy="2.2" r="1.25" fill="{{ snake.eye_color }}"/>
+          {% if snake.pulse_values %}
+          <animateTransform attributeName="transform" type="scale" values="{{ snake.pulse_values }}" keyTimes="{{ snake.pulse_key_times }}" begin="{{ snake.head_begin }}" dur="{{ snake.dur }}" repeatCount="indefinite"/>
+          {% endif %}
+        </g>
+        <animate attributeName="opacity" values="{{ snake.head_opacity_values }}" keyTimes="{{ snake.head_opacity_key_times }}" begin="{{ snake.head_begin }}" dur="{{ snake.dur }}" repeatCount="indefinite"/>
+      </g>
+    </g>
+    {% else %}
+    {% for seg in snake.segments %}
+    <rect x="{{ seg.offset }}" y="{{ seg.offset }}" width="{{ seg.size }}" height="{{ seg.size }}" rx="{{ seg.rx }}" fill="{{ seg.fill }}" opacity="0"><animate attributeName="opacity" values="{{ seg.opacity_values }}" keyTimes="{{ seg.opacity_key_times }}" begin="{{ seg.begin }}" dur="{{ snake.dur }}" repeatCount="indefinite"/><animateMotion dur="{{ snake.dur }}" begin="{{ seg.begin }}" repeatCount="indefinite" calcMode="linear" keyPoints="{{ snake.motion_key_points }}" keyTimes="{{ snake.motion_key_times }}" rotate="auto"><mpath href="#snake-path"/></animateMotion></rect>
+    {% endfor %}
+    <g opacity="0" filter="url(#snake-glow)">
+      <g>
+        <rect x="-5.5" y="-5.5" width="11" height="11" rx="2.8" fill="{{ snake.head_color }}"/>
+        <circle cx="2.4" cy="-2.2" r="1.25" fill="{{ snake.eye_color }}"/>
+        <circle cx="2.4" cy="2.2" r="1.25" fill="{{ snake.eye_color }}"/>
+        {% if snake.pulse_values %}
+        <animateTransform attributeName="transform" type="scale" values="{{ snake.pulse_values }}" keyTimes="{{ snake.pulse_key_times }}" begin="{{ snake.head_begin }}" dur="{{ snake.dur }}" repeatCount="indefinite"/>
+        {% endif %}
+      </g>
+      <animate attributeName="opacity" values="{{ snake.head_opacity_values }}" keyTimes="{{ snake.head_opacity_key_times }}" begin="{{ snake.head_begin }}" dur="{{ snake.dur }}" repeatCount="indefinite"/>
+      <animateMotion dur="{{ snake.dur }}" begin="{{ snake.head_begin }}" repeatCount="indefinite" calcMode="linear" keyPoints="{{ snake.motion_key_points }}" keyTimes="{{ snake.motion_key_times }}" rotate="auto"><mpath href="#snake-path"/></animateMotion>
+    </g>
+    {% endif %}
+  </g>
+{% endif %}
 
   <!-- Tooltip-style legend -->
   <rect x="18" y="189" width="764" height="22" rx="5" fill="#12121a" stroke="#ff4fa3" stroke-opacity="0.2" stroke-width="0.8"/>
@@ -64,5 +130,5 @@
   {% endfor %}
   <text x="744" y="203" class="mono legend-lbl">More</text>
 
-  <rect x="1" y="1" width="798" height="218" rx="12" fill="url(#scanlines)" pointer-events="none"/>
+  <rect x="1" y="1" width="798" height="218" rx="12" fill="url(#scanlines)"/>
 </svg>

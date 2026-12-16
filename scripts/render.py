@@ -9,8 +9,10 @@ import difflib
 import io
 import json
 import logging
+import math
 import os
 import re
+import statistics
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -67,6 +69,28 @@ HEATMAP_PALETTE = [
     ("#d63384", "#ff4fa3"),  # Level 3
     ("#ff2d95", "#ff85c2"),  # Level 4
 ]
+
+SNAKE_HEAD_COLOR = "#ff4fa3"
+SNAKE_EYE_COLOR = "#00ff9c"
+SNAKE_BODY_START_COLOR = "#ff2d95"
+SNAKE_BODY_END_COLOR = "#8b5cf6"
+SNAKE_TARGET_SPEED = 170.0
+SNAKE_MIN_LOOP_SECONDS = 25.0
+SNAKE_MAX_LOOP_SECONDS = 40.0
+SNAKE_GRID_X0 = 52.0
+SNAKE_GRID_Y0 = 78.0
+SNAKE_CELL_SIZE = 11.0
+SNAKE_CELL_STEP = 14.0
+SNAKE_SEGMENT_COUNT = 7
+SNAKE_SEGMENT_SPACING = 11.5
+
+CONTRIBUTION_LEVEL_MAP = {
+    "NONE": 0,
+    "FIRST_QUARTILE": 1,
+    "SECOND_QUARTILE": 2,
+    "THIRD_QUARTILE": 3,
+    "FOURTH_QUARTILE": 4,
+}
 
 PR_BADGE_STYLES = {
     "MERGED": ("#8b5cf6", "#1d1433"),
@@ -251,6 +275,327 @@ def _heatmap_level(count: int, max_count: int) -> int:
     return 4
 
 
+def _fmt_num(value: float, decimals: int = 2) -> str:
+    """Format a float rounded to ``decimals`` without trailing zeros."""
+    rounded = round(value, decimals)
+    if rounded == 0:
+        return "0"
+    text = f"{rounded:.{decimals}f}".rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def _lerp_hex_color(start_hex: str, end_hex: str, t: float) -> str:
+    """Linearly interpolate between two #RRGGBB hex colors."""
+    s = start_hex.lstrip("#")
+    e = end_hex.lstrip("#")
+    r1, g1, b1 = int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
+    r2, g2, b2 = int(e[0:2], 16), int(e[2:4], 16), int(e[4:6], 16)
+    r = round(r1 + (r2 - r1) * t)
+    g = round(g1 + (g2 - g1) * t)
+    b = round(b1 + (b2 - b1) * t)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def _assign_target_levels(raw_cells: list[dict[str, Any]]) -> None:
+    """Assign 1..4 target levels from GitHub contributionLevel or count quartiles."""
+    positive = [c for c in raw_cells if c["count"] > 0]
+    if not positive:
+        return
+
+    unique_counts = sorted({c["count"] for c in positive})
+    if len(unique_counts) == 1:
+        quartile_map = {unique_counts[0]: 1}
+    elif len(unique_counts) == 2:
+        quartile_map = {unique_counts[0]: 1, unique_counts[1]: 4}
+    elif len(unique_counts) == 3:
+        quartile_map = {
+            unique_counts[0]: 1,
+            unique_counts[1]: 2,
+            unique_counts[2]: 4,
+        }
+    else:
+        q1, q2, q3 = statistics.quantiles(unique_counts, n=4)
+        quartile_map = {}
+        for val in unique_counts:
+            if val <= q1:
+                quartile_map[val] = 1
+            elif val <= q2:
+                quartile_map[val] = 2
+            elif val <= q3:
+                quartile_map[val] = 3
+            else:
+                quartile_map[val] = 4
+
+    for cell in positive:
+        raw_lvl = cell.get("contribution_level")
+        if raw_lvl in CONTRIBUTION_LEVEL_MAP and CONTRIBUTION_LEVEL_MAP[raw_lvl] > 0:
+            cell["target_level"] = CONTRIBUTION_LEVEL_MAP[raw_lvl]
+        else:
+            cell["target_level"] = quartile_map[cell["count"]]
+
+
+def _build_orthogonal_path(waypoints: list[tuple[float, float]]) -> tuple[str, float]:
+    """Merge consecutive collinear moves into compact H/V SVG path commands."""
+    if not waypoints:
+        return "", 0.0
+
+    # Filter consecutive identical points while accumulating exact path length.
+    deduped: list[tuple[float, float]] = [waypoints[0]]
+    total_len = 0.0
+    for pt in waypoints[1:]:
+        dx = pt[0] - deduped[-1][0]
+        dy = pt[1] - deduped[-1][1]
+        seg_len = math.hypot(dx, dy)
+        if seg_len > 1e-6:
+            total_len += seg_len
+            deduped.append(pt)
+
+    # Collapse consecutive collinear same-direction moves (e.g. H then H in same direction).
+    merged: list[tuple[float, float]] = [deduped[0]]
+    for pt in deduped[1:]:
+        if len(merged) >= 2:
+            p0 = merged[-2]
+            p1 = merged[-1]
+            same_y = abs(p0[1] - p1[1]) < 1e-6 and abs(p1[1] - pt[1]) < 1e-6
+            same_x = abs(p0[0] - p1[0]) < 1e-6 and abs(p1[0] - pt[0]) < 1e-6
+            if same_y and (p1[0] - p0[0]) * (pt[0] - p1[0]) >= 0:
+                merged[-1] = pt
+                continue
+            if same_x and (p1[1] - p0[1]) * (pt[1] - p1[1]) >= 0:
+                merged[-1] = pt
+                continue
+        merged.append(pt)
+
+    parts = [f"M{_fmt_num(merged[0][0], 1)} {_fmt_num(merged[0][1], 1)}"]
+    for idx in range(1, len(merged)):
+        px, py = merged[idx - 1]
+        nx, ny = merged[idx]
+        if abs(nx - px) < 1e-6:
+            parts.append(f"V{_fmt_num(ny, 1)}")
+        elif abs(ny - py) < 1e-6:
+            parts.append(f"H{_fmt_num(nx, 1)}")
+        else:
+            parts.append(f"L{_fmt_num(nx, 1)} {_fmt_num(ny, 1)}")
+    return "".join(parts), total_len
+
+
+def _build_head_pulse_keyframes(
+    hit_times: list[float],
+    move_dur: float,
+    glow_dur: float,
+    loop_dur: float,
+) -> tuple[str, str]:
+    """Build strictly monotonic keyTimes/values for head pulse at targets and end glow."""
+    events: list[tuple[float, float]] = [(0.0, 1.0)]
+    sorted_hits = sorted({round(t, 3) for t in hit_times})
+
+    for idx, t in enumerate(sorted_hits):
+        next_t = sorted_hits[idx + 1] if idx + 1 < len(sorted_hits) else move_dur + glow_dur
+        if t <= 0.0:
+            events[0] = (0.0, 1.22)
+            t_rest = min(0.11, next_t - 0.01)
+            if t_rest > 0.03:
+                events.append((t_rest, 1.0))
+            continue
+
+        t_start = max(events[-1][0] + 0.005, t)
+        avail = next_t - t_start
+        if avail < 0.05:
+            continue
+        if t_start > events[-1][0] + 0.005:
+            events.append((t_start, 1.0))
+        t_peak = t_start + min(0.04, avail * 0.45)
+        events.append((t_peak, 1.22))
+        t_rest = t_start + min(0.12, avail * 0.85)
+        if t_rest > t_peak + 0.01:
+            events.append((t_rest, 1.0))
+
+    # Brief glow pulse after the final target cell.
+    glow_start = max(events[-1][0] + 0.01, move_dur)
+    glow_peak = glow_start + min(0.22, glow_dur * 0.45)
+    glow_end = move_dur + glow_dur
+    if glow_start > events[-1][0] + 0.005:
+        events.append((glow_start, 1.0))
+    events.append((glow_peak, 1.32))
+    if glow_end > glow_peak + 0.01:
+        events.append((glow_end, 1.0))
+    events.append((loop_dur, 1.0))
+
+    key_times: list[str] = []
+    values: list[str] = []
+    last_kt = -1.0
+    for idx, (t_sec, scale) in enumerate(events):
+        if idx == 0:
+            kt = 0.0
+        elif idx == len(events) - 1:
+            kt = 1.0
+        else:
+            kt = round(t_sec / loop_dur, 4)
+            if kt <= last_kt:
+                kt = round(last_kt + 0.0002, 4)
+            if kt >= 1.0:
+                continue
+        last_kt = kt
+        key_times.append(_fmt_num(kt, 4))
+        values.append(_fmt_num(scale, 2))
+
+    return ";".join(values), ";".join(key_times)
+
+
+def _build_level_ordered_snake(
+    raw_cells: list[dict[str, Any]],
+    snake_start: float,
+) -> tuple[Optional[dict[str, Any]], dict[tuple[int, int], float], dict[int, int]]:
+    """Build low-to-high level nearest-neighbour orthogonal snake path and timings."""
+    targets = [c for c in raw_cells if c["count"] > 0]
+    counts_by_level = {1: 0, 2: 0, 3: 0, 4: 0}
+    if not targets:
+        return None, {}, counts_by_level
+
+    _assign_target_levels(raw_cells)
+    for cell in targets:
+        lvl = cell["target_level"]
+        counts_by_level[lvl] = counts_by_level.get(lvl, 0) + 1
+
+    half = SNAKE_CELL_SIZE / 2.0
+
+    def _center(w: int, d: int) -> tuple[float, float]:
+        return (
+            SNAKE_GRID_X0 + w * SNAKE_CELL_STEP + half,
+            SNAKE_GRID_Y0 + d * SNAKE_CELL_STEP + half,
+        )
+
+    cur_w, cur_d = 0, 0
+    waypoints: list[tuple[float, float]] = [_center(cur_w, cur_d)]
+    cum_dist = 0.0
+    hit_distances: dict[tuple[int, int], float] = {}
+
+    for lvl in (1, 2, 3, 4):
+        remaining = [c for c in targets if c["target_level"] == lvl]
+        while remaining:
+            remaining.sort(
+                key=lambda c: (
+                    abs(c["week_idx"] - cur_w) + abs(c["weekday"] - cur_d),
+                    c["date"] or "9999-99-99",
+                    c["week_idx"],
+                    c["weekday"],
+                )
+            )
+            nxt = remaining.pop(0)
+            tw, td = nxt["week_idx"], nxt["weekday"]
+
+            if tw != cur_w:
+                step_pt = _center(tw, cur_d)
+                cum_dist += math.hypot(
+                    step_pt[0] - waypoints[-1][0],
+                    step_pt[1] - waypoints[-1][1],
+                )
+                waypoints.append(step_pt)
+            if td != cur_d:
+                end_pt = _center(tw, td)
+                cum_dist += math.hypot(
+                    end_pt[0] - waypoints[-1][0],
+                    end_pt[1] - waypoints[-1][1],
+                )
+                waypoints.append(end_pt)
+
+            hit_distances[(tw, td)] = cum_dist
+            cur_w, cur_d = tw, td
+
+    path_d, total_len = _build_orthogonal_path(waypoints)
+    is_stationary = total_len <= 1e-6
+
+    est_end_dur = 2.4
+    raw_loop = total_len / SNAKE_TARGET_SPEED + est_end_dur
+    loop_dur = round(max(SNAKE_MIN_LOOP_SECONDS, min(SNAKE_MAX_LOOP_SECONDS, raw_loop)), 2)
+
+    est_move = max(1.0, loop_dur - est_end_dur)
+    est_speed = total_len / est_move if not is_stationary else 0.0
+    seg_dt = min(SNAKE_SEGMENT_SPACING / est_speed, 0.08) if est_speed > 0 else 0.0
+    dt_tail = SNAKE_SEGMENT_COUNT * seg_dt
+
+    glow_dur = max(0.55, round(dt_tail + 0.12, 2))
+    fade_dur = 0.55
+    reappear_dur = 0.75
+    pause_dur = 0.70
+    end_dur = round(glow_dur + fade_dur - 0.15 + reappear_dur + pause_dur, 2)
+
+    if is_stationary:
+        move_dur = 0.5
+        speed = 0.0
+        seg_dt = 0.0
+    else:
+        move_dur = round(max(1.0, loop_dur - end_dur), 2)
+        speed = total_len / move_dur
+        seg_dt = min(SNAKE_SEGMENT_SPACING / speed, 0.08)
+
+    cell_hit_times: dict[tuple[int, int], float] = {}
+    for pos, dist in hit_distances.items():
+        cell_hit_times[pos] = 0.0 if is_stationary else (dist / total_len) * move_dur
+
+    f_move = move_dur / loop_dur
+    f_glow_peak = (move_dur + min(0.25, glow_dur * 0.45)) / loop_dur
+    f_glow_end = (move_dur + glow_dur) / loop_dur
+    f_fade_end = (move_dur + glow_dur + fade_dur) / loop_dur
+    f_reappear_start = (move_dur + glow_dur + fade_dur - 0.15) / loop_dur
+    f_reappear_end = (move_dur + glow_dur + fade_dur - 0.15 + reappear_dur) / loop_dur
+
+    pulse_values, pulse_key_times = _build_head_pulse_keyframes(
+        list(cell_hit_times.values()),
+        move_dur,
+        glow_dur,
+        loop_dur,
+    )
+
+    segments: list[dict[str, Any]] = []
+    for idx in range(SNAKE_SEGMENT_COUNT, 0, -1):
+        t = (idx - 1) / max(1, SNAKE_SEGMENT_COUNT - 1)
+        size = round(10.4 - (idx - 1) * 0.6, 2)
+        rx = round(2.4 - (idx - 1) * 0.1, 2)
+        op = round(0.96 - (idx - 1) * 0.04, 2)
+        dt_k = idx * seg_dt
+        seg_begin = snake_start + dt_k
+
+        seg_fade_start = max(f_move, (move_dur + glow_dur - dt_k) / loop_dur)
+        seg_fade_end = min(0.99, max(seg_fade_start + 0.005, (move_dur + glow_dur + fade_dur - dt_k) / loop_dur))
+        segments.append(
+            {
+                "size": _fmt_num(size, 2),
+                "offset": _fmt_num(-size / 2.0, 2),
+                "rx": _fmt_num(rx, 2),
+                "fill": _lerp_hex_color(SNAKE_BODY_START_COLOR, SNAKE_BODY_END_COLOR, t),
+                "opacity_values": f"{_fmt_num(op, 2)};{_fmt_num(op, 2)};0;0",
+                "opacity_key_times": f"0;{_fmt_num(seg_fade_start, 4)};{_fmt_num(seg_fade_end, 4)};1",
+                "begin": f"{_fmt_num(seg_begin, 2)}s",
+            }
+        )
+
+    snake = {
+        "path_d": path_d,
+        "path_len": round(total_len, 1),
+        "is_stationary": is_stationary,
+        "start_x": _fmt_num(waypoints[0][0], 1),
+        "start_y": _fmt_num(waypoints[0][1], 1),
+        "dur": f"{_fmt_num(loop_dur, 2)}s",
+        "dur_sec": loop_dur,
+        "move_dur_sec": move_dur,
+        "head_begin": f"{_fmt_num(snake_start, 2)}s",
+        "head_color": SNAKE_HEAD_COLOR,
+        "eye_color": SNAKE_EYE_COLOR,
+        "motion_key_points": "0;1;1",
+        "motion_key_times": f"0;{_fmt_num(f_move, 4)};1",
+        "head_opacity_values": "1;1;0;0",
+        "head_opacity_key_times": f"0;{_fmt_num(f_glow_end, 4)};{_fmt_num(f_fade_end, 4)};1",
+        "glow_key_times": f"0;{_fmt_num(f_move, 4)};{_fmt_num(f_glow_peak, 4)};{_fmt_num(f_glow_end, 4)};1",
+        "f_reappear_start": f_reappear_start,
+        "f_reappear_end": f_reappear_end,
+        "pulse_values": pulse_values,
+        "pulse_key_times": pulse_key_times,
+        "segments": segments,
+    }
+    return snake, cell_hit_times, counts_by_level
+
+
 def render_header_svg(
     env: Environment,
     data: dict[str, Any],
@@ -336,16 +681,16 @@ def render_stats_svg(env: Environment, data: dict[str, Any]) -> str:
 
 
 def render_contributions_svg(env: Environment, data: dict[str, Any]) -> str:
-    """Render contributions.svg with 52-week rose-scale heatmap and wave animation."""
+    """Render contributions.svg with 52-week rose-scale heatmap and animated snake."""
     weeks = (data.get("calendar_weeks") or [])[-52:]
     all_counts = [
-        int(day.get("count") or 0)
+        max(0, int(day.get("count") or 0))
         for week in weeks
         for day in (week.get("days") or [])
     ]
     max_count = max(all_counts) if all_counts else 0
 
-    cells: list[dict[str, Any]] = []
+    raw_cells: list[dict[str, Any]] = []
     month_labels: list[dict[str, Any]] = []
     last_month: Optional[int] = None
     last_label_week = -10
@@ -366,22 +711,70 @@ def render_contributions_svg(env: Environment, data: dict[str, Any]) -> str:
                 pass
 
         for day in days:
-            weekday = int(day.get("weekday") or 0)
-            count = int(day.get("count") or 0)
+            weekday = max(0, min(6, int(day.get("weekday") or 0)))
+            count = max(0, int(day.get("count") or 0))
             level = _heatmap_level(count, max_count)
             fill, stroke = HEATMAP_PALETTE[level]
-            delay = round(week_idx * 0.022 + weekday * 0.03, 3)
-            cells.append(
+            delay = round(week_idx * 0.022 + weekday * 0.03, 2)
+            raw_cells.append(
                 {
+                    "week_idx": week_idx,
+                    "weekday": weekday,
                     "x": 52 + week_idx * 14,
                     "y": 78 + weekday * 14,
                     "color": fill,
                     "stroke": stroke,
+                    "level": level,
                     "date": clean_text(day.get("date") or ""),
                     "count": count,
-                    "delay": delay,
+                    "contribution_level": day.get("contributionLevel") or day.get("contribution_level"),
+                    "delay": _fmt_num(delay, 2) if delay > 0 else "",
+                    "delay_val": delay,
                 }
             )
+
+    wave_end = max((c["delay_val"] for c in raw_cells), default=0.0) + 0.4
+    snake_start = round(wave_end + 0.2, 2)
+    snake, cell_hit_times, _counts_by_level = _build_level_ordered_snake(
+        raw_cells,
+        snake_start,
+    )
+
+    cells: list[dict[str, Any]] = []
+    for cell in raw_cells:
+        pos = (cell["week_idx"], cell["weekday"])
+        has_contrib = cell["count"] > 0 and snake is not None and pos in cell_hit_times
+        if has_contrib:
+            loop_dur = snake["dur_sec"]
+            t_hit = cell_hit_times[pos]
+            eat_dur = min(0.22, loop_dur * 0.04)
+            f_hit = round(t_hit / loop_dur, 4)
+            f_eaten = round((t_hit + eat_dur) / loop_dur, 4)
+            f_re_start = round(snake["f_reappear_start"], 4)
+            f_re_end = round(snake["f_reappear_end"], 4)
+            if f_eaten >= f_re_start:
+                f_eaten = round(f_re_start - 0.002, 4)
+
+            cell["has_contrib"] = True
+            cell["level_class"] = f"c{cell['level']}"
+            if f_hit <= 0.0002:
+                cell["key_times"] = (
+                    f"0;{_fmt_num(max(0.002, f_eaten), 4)};"
+                    f"{_fmt_num(f_re_start, 4)};{_fmt_num(f_re_end, 4)};1"
+                )
+                cell["opacity_values"] = "1;.04;.04;1;1"
+            else:
+                if f_eaten <= f_hit:
+                    f_eaten = round(f_hit + 0.002, 4)
+                cell["key_times"] = (
+                    f"0;{_fmt_num(f_hit, 4)};{_fmt_num(f_eaten, 4)};"
+                    f"{_fmt_num(f_re_start, 4)};{_fmt_num(f_re_end, 4)};1"
+                )
+                cell["opacity_values"] = "1;1;.04;.04;1;1"
+            cell["eat_begin"] = snake["head_begin"]
+        else:
+            cell["has_contrib"] = False
+        cells.append(cell)
 
     stats = data.get("stats") or {}
     total_last_year = format_number(int(stats.get("contributions_last_year") or sum(all_counts)))
@@ -392,6 +785,7 @@ def render_contributions_svg(env: Environment, data: dict[str, Any]) -> str:
         total_last_year=total_last_year,
         month_labels=month_labels,
         cells=cells,
+        snake=snake,
         peak_day_count=max_count,
         legend_colors=[pair[0] for pair in HEATMAP_PALETTE],
     )
