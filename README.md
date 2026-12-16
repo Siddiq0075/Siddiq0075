@@ -26,6 +26,9 @@
 
 - `[2026-11-16]` **JmcCampusConnect/dsap_client** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_client/commit/0a251e11e9656f23028f6d6349540cc4d0d95f6e)
 - `[2026-11-16]` **JmcCampusConnect/dsap_client** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_client/commit/6d8f295240f4c9463a5aa45ccead8018b60304c9)
+- `[2026-11-16]` **JmcCampusConnect/dsap_server** — [Merge branch 'development' into DASP-34-implement-email-notifications…](https://github.com/JmcCampusConnect/dsap_server/commit/e9595b338725ee825903953e05e133fdf49800ce)
+- `[2026-11-16]` **JmcCampusConnect/dsap_server** — [FEAT: Configure email settings and add Redis and JWT configurations i…](https://github.com/JmcCampusConnect/dsap_server/commit/ab91165f0dc5b12bd46dae1c104938450fd80651)
+- `[2026-11-16]` **JmcCampusConnect/dsap_client** — [FIX: Add student password reset workflow.](https://github.com/JmcCampusConnect/dsap_client/commit/15491b91d7fb99b234960b5384d7313c699e69af)
 
 </details>
 <!--COMMITS:END-->
