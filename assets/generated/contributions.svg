@@ -1154,5 +1154,5 @@
   <rect x="724" y="194" width="11" height="11" rx="2.5" fill="#ff2d95"/>
   <text x="744" y="203" class="mono legend-lbl">More</text>
 
-  <rect x="1" y="1" width="798" height="218" rx="12" fill="url(#scanlines)" pointer-events="none"/>
+  <rect x="1" y="1" width="798" height="218" rx="12" fill="url(#scanlines)"/>
 </svg>

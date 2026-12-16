@@ -111,5 +111,5 @@
 
   <text x="30" y="376" class="mono muted">&gt; stream: sorted descending by committedDate // privacy_mode=full</text>
 
-  <rect x="1" y="1" width="798" height="398" rx="12" fill="url(#scanlines)" pointer-events="none"/>
+  <rect x="1" y="1" width="798" height="398" rx="12" fill="url(#scanlines)"/>
 </svg>
