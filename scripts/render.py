@@ -9,6 +9,7 @@ import difflib
 import io
 import json
 import logging
+import math
 import os
 import re
 import sys
@@ -67,6 +68,20 @@ HEATMAP_PALETTE = [
     ("#d63384", "#ff4fa3"),  # Level 3
     ("#ff2d95", "#ff85c2"),  # Level 4
 ]
+
+SNAKE_HEAD_COLOR = "#ff4fa3"
+SNAKE_EYE_COLOR = "#00ff9c"
+SNAKE_BODY_START_COLOR = "#ff2d95"
+SNAKE_BODY_END_COLOR = "#8b5cf6"
+SNAKE_LOOP_SECONDS = 28.0
+SNAKE_GRID_X0 = 52.0
+SNAKE_GRID_Y0 = 78.0
+SNAKE_CELL_SIZE = 11.0
+SNAKE_CELL_STEP = 14.0
+SNAKE_REF_PATH_LEN = 52 * 6 * SNAKE_CELL_STEP + 51 * SNAKE_CELL_STEP
+SNAKE_REF_SPEED = SNAKE_REF_PATH_LEN / SNAKE_LOOP_SECONDS
+SNAKE_SEGMENT_COUNT = 7
+SNAKE_SEGMENT_SPACING = 11.5
 
 PR_BADGE_STYLES = {
     "MERGED": ("#8b5cf6", "#1d1433"),
@@ -251,6 +266,112 @@ def _heatmap_level(count: int, max_count: int) -> int:
     return 4
 
 
+def _fmt_num(value: float, decimals: int = 2) -> str:
+    """Format a float rounded to ``decimals`` without trailing zeros."""
+    rounded = round(value, decimals)
+    if rounded == 0:
+        return "0"
+    text = f"{rounded:.{decimals}f}".rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def _lerp_hex_color(start_hex: str, end_hex: str, t: float) -> str:
+    """Linearly interpolate between two #RRGGBB hex colors."""
+    s = start_hex.lstrip("#")
+    e = end_hex.lstrip("#")
+    r1, g1, b1 = int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
+    r2, g2, b2 = int(e[0:2], 16), int(e[2:4], 16), int(e[4:6], 16)
+    r = round(r1 + (r2 - r1) * t)
+    g = round(g1 + (g2 - g1) * t)
+    b = round(b1 + (b2 - b1) * t)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def _build_serpentine_snake(
+    num_weeks: int,
+    snake_start: float,
+) -> tuple[Optional[dict[str, Any]], dict[tuple[int, int], float]]:
+    """Compute serpentine path, length, segment timings, and cell arrival times."""
+    if num_weeks <= 0:
+        return None, {}
+
+    half = SNAKE_CELL_SIZE / 2.0
+    col_start_dist: list[float] = []
+    waypoints: list[tuple[float, float]] = []
+    total_len = 0.0
+
+    for week_idx in range(num_weeks):
+        cx = SNAKE_GRID_X0 + week_idx * SNAKE_CELL_STEP + half
+        r_start, r_end = (0, 6) if week_idx % 2 == 0 else (6, 0)
+        p_start = (cx, SNAKE_GRID_Y0 + r_start * SNAKE_CELL_STEP + half)
+        p_end = (cx, SNAKE_GRID_Y0 + r_end * SNAKE_CELL_STEP + half)
+
+        if waypoints:
+            total_len += math.hypot(
+                p_start[0] - waypoints[-1][0],
+                p_start[1] - waypoints[-1][1],
+            )
+        col_start_dist.append(total_len)
+        waypoints.append(p_start)
+
+        total_len += math.hypot(p_end[0] - p_start[0], p_end[1] - p_start[1])
+        waypoints.append(p_end)
+
+    path_parts = [f"M{_fmt_num(waypoints[0][0], 1)} {_fmt_num(waypoints[0][1], 1)}"]
+    for idx in range(1, len(waypoints)):
+        px, py = waypoints[idx - 1]
+        nx, ny = waypoints[idx]
+        if abs(nx - px) < 1e-6:
+            path_parts.append(f"V{_fmt_num(ny, 1)}")
+        elif abs(ny - py) < 1e-6:
+            path_parts.append(f"H{_fmt_num(nx, 1)}")
+        else:
+            path_parts.append(f"L{_fmt_num(nx, 1)} {_fmt_num(ny, 1)}")
+    path_d = "".join(path_parts)
+
+    if num_weeks >= 46:
+        loop_dur = SNAKE_LOOP_SECONDS
+    else:
+        loop_dur = round(max(4.0, total_len / SNAKE_REF_SPEED), 2)
+    speed = total_len / loop_dur if loop_dur > 0 else SNAKE_REF_SPEED
+
+    cell_hit_times: dict[tuple[int, int], float] = {}
+    for week_idx in range(num_weeks):
+        r_start = 0 if week_idx % 2 == 0 else 6
+        base_dist = col_start_dist[week_idx]
+        for weekday in range(7):
+            dist = base_dist + abs(weekday - r_start) * SNAKE_CELL_STEP
+            cell_hit_times[(week_idx, weekday)] = (dist / total_len) * loop_dur
+
+    segments: list[dict[str, Any]] = []
+    for idx in range(SNAKE_SEGMENT_COUNT, 0, -1):
+        t = (idx - 1) / max(1, SNAKE_SEGMENT_COUNT - 1)
+        size = round(10.4 - (idx - 1) * 0.6, 2)
+        rx = round(2.4 - (idx - 1) * 0.1, 2)
+        seg_begin = snake_start + (idx * SNAKE_SEGMENT_SPACING) / speed
+        segments.append(
+            {
+                "size": _fmt_num(size, 2),
+                "offset": _fmt_num(-size / 2.0, 2),
+                "rx": _fmt_num(rx, 2),
+                "fill": _lerp_hex_color(SNAKE_BODY_START_COLOR, SNAKE_BODY_END_COLOR, t),
+                "opacity": _fmt_num(0.96 - (idx - 1) * 0.04, 2),
+                "begin": f"{_fmt_num(seg_begin, 2)}s",
+            }
+        )
+
+    snake = {
+        "path_d": path_d,
+        "dur": f"{_fmt_num(loop_dur, 2)}s",
+        "dur_sec": loop_dur,
+        "head_begin": f"{_fmt_num(snake_start, 2)}s",
+        "head_color": SNAKE_HEAD_COLOR,
+        "eye_color": SNAKE_EYE_COLOR,
+        "segments": segments,
+    }
+    return snake, cell_hit_times
+
+
 def render_header_svg(
     env: Environment,
     data: dict[str, Any],
@@ -336,16 +457,16 @@ def render_stats_svg(env: Environment, data: dict[str, Any]) -> str:
 
 
 def render_contributions_svg(env: Environment, data: dict[str, Any]) -> str:
-    """Render contributions.svg with 52-week rose-scale heatmap and wave animation."""
+    """Render contributions.svg with 52-week rose-scale heatmap and animated snake."""
     weeks = (data.get("calendar_weeks") or [])[-52:]
     all_counts = [
-        int(day.get("count") or 0)
+        max(0, int(day.get("count") or 0))
         for week in weeks
         for day in (week.get("days") or [])
     ]
     max_count = max(all_counts) if all_counts else 0
 
-    cells: list[dict[str, Any]] = []
+    raw_cells: list[dict[str, Any]] = []
     month_labels: list[dict[str, Any]] = []
     last_month: Optional[int] = None
     last_label_week = -10
@@ -366,22 +487,55 @@ def render_contributions_svg(env: Environment, data: dict[str, Any]) -> str:
                 pass
 
         for day in days:
-            weekday = int(day.get("weekday") or 0)
-            count = int(day.get("count") or 0)
+            weekday = max(0, min(6, int(day.get("weekday") or 0)))
+            count = max(0, int(day.get("count") or 0))
             level = _heatmap_level(count, max_count)
             fill, stroke = HEATMAP_PALETTE[level]
-            delay = round(week_idx * 0.022 + weekday * 0.03, 3)
-            cells.append(
+            delay = round(week_idx * 0.022 + weekday * 0.03, 2)
+            raw_cells.append(
                 {
+                    "week_idx": week_idx,
+                    "weekday": weekday,
                     "x": 52 + week_idx * 14,
                     "y": 78 + weekday * 14,
                     "color": fill,
                     "stroke": stroke,
+                    "level": level,
                     "date": clean_text(day.get("date") or ""),
                     "count": count,
-                    "delay": delay,
+                    "delay": _fmt_num(delay, 2) if delay > 0 else "",
+                    "delay_val": delay,
                 }
             )
+
+    wave_end = max((c["delay_val"] for c in raw_cells), default=0.0) + 0.4
+    snake_start = round(wave_end + 0.2, 2)
+    snake, cell_hit_times = _build_serpentine_snake(len(weeks), snake_start)
+
+    cells: list[dict[str, Any]] = []
+    for cell in raw_cells:
+        has_contrib = cell["count"] > 0 and snake is not None
+        if has_contrib:
+            loop_dur = snake["dur_sec"]
+            t_hit = cell_hit_times[(cell["week_idx"], cell["weekday"])]
+            eat_dur = min(0.25, loop_dur * 0.08)
+            reappear_dur = min(0.7, loop_dur * 0.20)
+            min_hold = min(0.45, loop_dur * 0.15)
+            rem = loop_dur - t_hit
+            reappear_start = min(loop_dur - reappear_dur - 0.15, max(min_hold, rem))
+            reappear_end = min(loop_dur - 0.05, reappear_start + reappear_dur)
+
+            k1 = max(0.01, round(eat_dur / loop_dur, 2))
+            k2 = min(0.96, max(k1 + 0.01, round(reappear_start / loop_dur, 2)))
+            k3 = min(0.99, max(k2 + 0.02, round(reappear_end / loop_dur, 2)))
+
+            cell["has_contrib"] = True
+            cell["level_class"] = f"c{cell['level']}"
+            cell["key_times"] = f"0;{_fmt_num(k1, 2)};{_fmt_num(k2, 2)};{_fmt_num(k3, 2)};1"
+            cell["eat_begin"] = f"{_fmt_num(snake_start + t_hit, 2)}s"
+        else:
+            cell["has_contrib"] = False
+        cells.append(cell)
 
     stats = data.get("stats") or {}
     total_last_year = format_number(int(stats.get("contributions_last_year") or sum(all_counts)))
@@ -392,6 +546,7 @@ def render_contributions_svg(env: Environment, data: dict[str, Any]) -> str:
         total_last_year=total_last_year,
         month_labels=month_labels,
         cells=cells,
+        snake=snake,
         peak_day_count=max_count,
         legend_colors=[pair[0] for pair in HEATMAP_PALETTE],
     )
