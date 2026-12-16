@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render anime-hacker SVG sections from GitHub data and inject them into README.md."""
+"""Render anime-hacker SVG sections from GitHub data and update README image markers."""
 
 from __future__ import annotations
 
@@ -539,102 +539,47 @@ def render_footer_svg(env: Environment, synced_at: str) -> str:
 
 def build_readme_sections(
     username: str,
-    commits: list[dict[str, Any]],
-    prs: list[dict[str, Any]],
 ) -> dict[str, str]:
-    """Build markdown blocks for each README marker pair."""
-    # Fallback lists must never link into (or list) the profile repo itself
-    # (`<username>/<username>`): clicking through from the profile page would
-    # land the visitor inside that repository instead of staying on the
-    # profile. Only non-masked items from other public repos may link, and
-    # only to their actual commit/PR URL.
-    profile_repo = f"{username}/{username}".lower()
+    """Build static profile-linked image blocks for each README marker pair."""
+    profile_url = f"https://github.com/{username}"
+    raw_base = f"https://raw.githubusercontent.com/{username}/{username}/generated/assets/generated"
 
-    def _is_profile_repo_item(item: dict[str, Any]) -> bool:
-        if str(item.get("repo_full") or "").strip().lower() == profile_repo:
-            return True
-        url = str(item.get("url") or "").strip().lower()
-        return f"github.com/{profile_repo}" in url
-
-    def _is_linkable(item: dict[str, Any]) -> bool:
+    def _image(name: str, alt: str) -> str:
         return (
-            bool(item.get("url"))
-            and not item.get("masked")
-            and not _is_profile_repo_item(item)
+            f'  <a href="{profile_url}">\n'
+            f'    <img src="{raw_base}/{name}.svg" alt="{alt}" width="100%" />\n'
+            "  </a>"
         )
-
-    commit_lines: list[str] = []
-    for item in commits:
-        if _is_profile_repo_item(item):
-            continue
-        if not _is_linkable(item):
-            commit_lines.append(
-                f"- `[{item['date']}]` `{item['repo_full']}` — `{item['message_full']}`"
-            )
-        else:
-            commit_lines.append(
-                f"- `[{item['date']}]` **{item['repo_full']}** — [{item['message_full']}]({item['url']})"
-            )
-        if len(commit_lines) >= 5:
-            break
-    commit_fallback = (
-        "\n".join(commit_lines) if commit_lines else "- _No recent commits indexed._"
-    )
-
-    pr_lines: list[str] = []
-    for item in prs:
-        if _is_profile_repo_item(item):
-            continue
-        diff_str = f"`+{item['additions']} / -{item['deletions']}`"
-        if not _is_linkable(item):
-            pr_lines.append(
-                f"- `[{item['state']}]` `{item['repo_full']}` — `{item['title_full']}` ({item['date']}, {diff_str})"
-            )
-        else:
-            pr_lines.append(
-                f"- `[{item['state']}]` **{item['repo_full']}** — [{item['title_full']}]({item['url']}) ({item['date']}, {diff_str})"
-            )
-        if len(pr_lines) >= 5:
-            break
-    pr_fallback = "\n".join(pr_lines) if pr_lines else "- _No pull requests indexed._"
 
     return {
         "HEADER": (
             '<div align="center">\n'
-            f'  <img src="assets/generated/header.svg" alt="{username} — Anime Hacker Terminal Banner" width="100%" />\n'
+            f"{_image('header', username + ' — Anime Hacker Terminal Banner')}\n"
             "</div>"
         ),
         "STATS": (
             '<div align="center">\n'
-            '  <img src="assets/generated/stats.svg" alt="GitHub Statistics: Contributions, Commits, Pull Requests, and Streaks" width="100%" />\n'
+            f'{_image("stats", "GitHub Statistics: Contributions, Commits, Pull Requests, and Streaks")}\n'
             "</div>"
         ),
         "CONTRIBUTIONS": (
             '<div align="center">\n'
-            '  <img src="assets/generated/contributions.svg" alt="52-Week Contribution Activity Heatmap" width="100%" />\n'
+            f'{_image("contributions", "52-Week Contribution Activity Heatmap")}\n'
             "</div>"
         ),
         "COMMITS": (
             '<div align="center">\n'
-            '  <img src="assets/generated/commits.svg" alt="Latest 12 Commits Across All Repositories" width="100%" />\n'
-            "</div>\n\n"
-            "<details>\n"
-            "<summary>Latest 5 Commits (plain-text fallback)</summary>\n\n"
-            f"{commit_fallback}\n\n"
-            "</details>"
+            f'{_image("commits", "Latest 12 Commits Across All Repositories")}\n'
+            "</div>"
         ),
         "PRS": (
             '<div align="center">\n'
-            '  <img src="assets/generated/prs.svg" alt="Latest 10 Pull Requests History" width="100%" />\n'
-            "</div>\n\n"
-            "<details>\n"
-            "<summary>Latest 5 Pull Requests (plain-text fallback)</summary>\n\n"
-            f"{pr_fallback}\n\n"
-            "</details>"
+            f'{_image("prs", "Latest 10 Pull Requests History")}\n'
+            "</div>"
         ),
         "FOOTER": (
             '<div align="center">\n'
-            '  <img src="assets/generated/footer.svg" alt="System Online — Live Sync Status" width="100%" />\n'
+            f'{_image("footer", "System Online — Live Sync Status")}\n'
             "</div>"
         ),
     }
@@ -757,7 +702,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     existing_readme = ""
     if args.readme.is_file():
         existing_readme = args.readme.read_text(encoding="utf-8")
-    readme_sections = build_readme_sections(username, commits, prs)
+    readme_sections = build_readme_sections(username)
     new_readme = inject_readme_markers(existing_readme, readme_sections)
 
     # Detect whether underlying SVGs or README changed so footer timestamp only updates on real changes.

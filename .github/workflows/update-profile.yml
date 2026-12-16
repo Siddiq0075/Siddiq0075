@@ -43,20 +43,31 @@ jobs:
           GH_USERNAME: ${{ github.repository_owner }}
         run: python scripts/fetch_data.py
 
-      - name: Render SVG sections and update README
+      - name: Render SVG assets
         env:
           GH_USERNAME: ${{ github.repository_owner }}
           PRIVATE_DISPLAY: ${{ vars.PRIVATE_DISPLAY || 'masked' }}
-        run: python scripts/render.py
+        run: python scripts/render.py --no-readme
 
-      - name: Commit and push updated assets
+      - name: Publish changed assets to generated branch
         run: |
+          comparison_index="${RUNNER_TEMP}/generated-index"
+          rm -f "$comparison_index" "$comparison_index.lock"
+          trap 'rm -f "$comparison_index" "$comparison_index.lock"' EXIT
+          GIT_INDEX_FILE="$comparison_index" git read-tree --empty
+          GIT_INDEX_FILE="$comparison_index" git add -f assets/generated/*.svg
+          generated_tree="$(GIT_INDEX_FILE="$comparison_index" git write-tree)"
+
+          if git ls-remote --exit-code --heads origin generated >/dev/null; then
+            git fetch origin generated
+            remote_tree="$(git rev-parse 'FETCH_HEAD^{tree}')"
+            if [ "$generated_tree" = "$remote_tree" ]; then
+              echo "Generated SVGs are unchanged; skipping push."
+              exit 0
+            fi
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/generated README.md
-          if git diff --cached --quiet; then
-            echo "No profile changes detected; skipping commit."
-            exit 0
-          fi
-          git commit -m "chore: update profile data [skip ci]"
-          git push
+          generated_commit="$(printf '%s\n' 'chore: update profile data [skip ci]' | git commit-tree "$generated_tree")"
+          git push --force origin "$generated_commit:refs/heads/generated"

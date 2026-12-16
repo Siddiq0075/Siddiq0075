@@ -11,3 +11,6 @@ venv/
 
 # Local fetched GitHub data cache (contains private repo metadata)
 data/
+
+# Published by GitHub Actions to the generated branch, not main
+assets/generated/
