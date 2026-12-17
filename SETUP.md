@@ -114,3 +114,7 @@ git pull --rebase origin main
 ```
 
 `git rm --cached` removes the files from the next `main` commit without deleting the local files. The `.gitignore` entry keeps them out of future `main` commits. The final fetch and rebase syncs your local `main` with the remote.
+
+## 7. README Image Interactivity
+
+All six generated README images use `<picture><img src="..." alt="..." width="100%" /></picture>` inside `<div align="center">` instead of an `<a href="https://github.com/Siddiq0075">` wrapper. GitHub's Markdown renderer does not add a link around `<picture>` images, so they stay centered and responsive without pointing at the profile or any repository/file page; clicking or tapping should not reload the profile. GitHub still controls its own image viewer/lightbox behavior, so a mobile tap may still open the image in GitHub's viewer in some contexts.
