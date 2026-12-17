@@ -828,15 +828,12 @@ def render_footer_svg(env: Environment, synced_at: str) -> str:
 def build_readme_sections(
     username: str,
 ) -> dict[str, str]:
-    """Build static profile-linked image blocks for each README marker pair."""
-    profile_url = "https://github.com/Siddiq0075"
+    """Build static centered image blocks for each README marker pair."""
     raw_base = f"https://raw.githubusercontent.com/{username}/{username}/generated/assets/generated"
 
     def _image(name: str, alt: str) -> str:
         return (
-            f'  <a href="{profile_url}">\n'
-            f'    <img src="{raw_base}/{name}.svg" alt="{alt}" width="100%" />\n'
-            "  </a>"
+            f'  <picture><img src="{raw_base}/{name}.svg" alt="{alt}" width="100%" /></picture>'
         )
 
     return {
