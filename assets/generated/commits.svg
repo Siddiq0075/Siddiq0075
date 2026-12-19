@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400" role="img" aria-label="Latest 12 Commits Across Repositories">
+  <defs>
+    <style>
+      .mono { font-family: 'Courier New', 'SF Mono', Consolas, monospace; }
+      .bar-title { font-size: 11px; fill: #7a7a90; }
+      .col-head { font-size: 10.5px; font-weight: 700; fill: #8b5cf6; letter-spacing: 0.6px; }
+      .c-date { font-size: 11.5px; fill: #00ff9c; }
+      .c-repo { font-size: 11.5px; font-weight: 700; fill: #ff4fa3; }
+      .c-repo-priv { font-size: 11.5px; font-weight: 700; fill: #8b5cf6; }
+      .c-msg { font-size: 11.5px; fill: #e6e6f0; }
+      .c-msg-priv { font-size: 11.5px; fill: #7a7a90; font-style: italic; }
+      .muted { font-size: 11px; fill: #7a7a90; }
+      .log-row { opacity: 0; animation: rowReveal 0.38s ease-out forwards; }
+      @keyframes rowReveal {
+        from { opacity: 0; transform: translateX(-8px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .log-row { animation: none !important; opacity: 1 !important; transform: none !important; }
+      }
+    </style>
+
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="798" height="398" rx="12" fill="#0a0a0f" stroke="#ff4fa3" stroke-opacity="0.38" stroke-width="1.2"/>
+  <path d="M1 13 C1 6.37 6.37 1 13 1 L787 1 C793.63 1 799 6.37 799 13 L799 30 L1 30 Z" fill="#12121a"/>
+  <line x1="1" y1="30" x2="799" y2="30" stroke="#ff4fa3" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="18" cy="15" r="4.5" fill="#ff2d95"/>
+  <circle cx="34" cy="15" r="4.5" fill="#8b5cf6"/>
+  <circle cx="50" cy="15" r="4.5" fill="#00ff9c"/>
+  <text x="400" y="19" text-anchor="middle" class="mono bar-title">root@goku-black:~/git-log --all-repos --limit=12</text>
+
+  <!-- Inner log panel -->
+  <rect x="16" y="40" width="768" height="344" rx="8" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.25" stroke-width="1"/>
+
+  <!-- Column headers -->
+  <text x="30" y="59" class="mono col-head">TIMESTAMP</text>
+  <text x="128" y="59" class="mono col-head">REPOSITORY</text>
+  <text x="342" y="59" class="mono col-head">COMMIT HEADLINE</text>
+  <line x1="28" y1="67" x2="772" y2="67" stroke="#ff4fa3" stroke-opacity="0.25" stroke-width="1"/>
+
+    <g class="log-row" style="animation-delay: 0.05s;">
+      <text x="30" y="87" class="mono c-date">[2026-12-17]</text>
+      <text x="128" y="87" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="87" class="mono c-msg">Merge pull request #3 from Siddiq0075/remove-pointeri...</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.12s;">
+      <rect x="24" y="96" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
+      <text x="30" y="111" class="mono c-date">[2026-12-17]</text>
+      <text x="128" y="111" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="111" class="mono c-msg">refactor: update README image structure for better re...</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.19s;">
+      <text x="30" y="135" class="mono c-date">[2026-12-16]</text>
+      <text x="128" y="135" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="135" class="mono c-msg">Merge pull request #2 from Siddiq0075/remove-clicking...</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.26s;">
+      <rect x="24" y="144" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
+      <text x="30" y="159" class="mono c-date">[2026-12-16]</text>
+      <text x="128" y="159" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="159" class="mono c-msg">Merge branch &#39;main&#39; into remove-clicking-from-the-readme</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.33s;">
+      <text x="30" y="183" class="mono c-date">[2026-12-16]</text>
+      <text x="128" y="183" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="183" class="mono c-msg">Merge pull request #1 from Siddiq0075/animated-snake-...</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.4s;">
+      <rect x="24" y="192" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
+      <text x="30" y="207" class="mono c-date">[2026-12-16]</text>
+      <text x="128" y="207" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="207" class="mono c-msg">feat(assets): add snake glow animation and reroute sn...</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.47s;">
+      <text x="30" y="231" class="mono c-date">[2026-12-16]</text>
+      <text x="128" y="231" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="231" class="mono c-msg">update: replace raster avatar with original SVG portrait</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.54s;">
+      <rect x="24" y="240" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
+      <text x="30" y="255" class="mono c-date">[2026-12-16]</text>
+      <text x="128" y="255" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="255" class="mono c-msg">Add animated serpentine snake to contributions SVG</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.61s;">
+      <text x="30" y="279" class="mono c-date">[2026-12-16]</text>
+      <text x="128" y="279" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="279" class="mono c-msg">Merge branch &#39;main&#39; of https://github.com/Siddiq0075/...</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.68s;">
+      <rect x="24" y="288" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
+      <text x="30" y="303" class="mono c-date">[2026-12-16]</text>
+      <text x="128" y="303" class="mono c-repo">Siddiq0075/Siddiq0075</text>
+      <text x="342" y="303" class="mono c-msg">ci: publish generated assets to dedicated branch and...</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.75s;">
+      <text x="30" y="327" class="mono c-date">[2026-11-16]</text>
+      <text x="128" y="327" class="mono c-repo">JmcCampusConnect/dsap_c...</text>
+      <text x="342" y="327" class="mono c-msg">Merge branch &#39;development&#39; into DASP-34-implement-ema...</text>
+    </g>
+    <g class="log-row" style="animation-delay: 0.82s;">
+      <rect x="24" y="336" width="752" height="23" rx="4" fill="#0a0a0f" fill-opacity="0.55"/>
+      <text x="30" y="351" class="mono c-date">[2026-11-16]</text>
+      <text x="128" y="351" class="mono c-repo">JmcCampusConnect/dsap_c...</text>
+      <text x="342" y="351" class="mono c-msg">Merge branch &#39;development&#39; into DASP-34-implement-ema...</text>
+    </g>
+
+  <text x="30" y="376" class="mono muted">&gt; stream: sorted descending by committedDate // privacy_mode=full</text>
+
+  <rect x="1" y="1" width="798" height="398" rx="12" fill="url(#scanlines)"/>
+</svg>

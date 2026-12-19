@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="120" viewBox="0 0 800 120" role="img" aria-label="GitHub Telemetry Stats: Contributions, Commits, PRs, and Streaks">
+  <defs>
+    <style>
+      .mono { font-family: 'Courier New', 'SF Mono', Consolas, monospace; }
+      .bar-title { font-size: 11px; fill: #7a7a90; }
+      .card-label { font-size: 10px; font-weight: 700; fill: #7a7a90; letter-spacing: 0.7px; }
+      .card-val { font-size: 21px; font-weight: 700; fill: #e6e6f0; }
+      .card-sub { font-size: 10px; fill: #ff4fa3; }
+      .card-sub-green { font-size: 10px; fill: #00ff9c; }
+      .card-sub-purple { font-size: 10px; fill: #8b5cf6; }
+      .stat-card { opacity: 0; animation: cardIn 0.45s ease-out forwards; }
+      .d0 { animation-delay: 0.05s; }
+      .d1 { animation-delay: 0.13s; }
+      .d2 { animation-delay: 0.21s; }
+      .d3 { animation-delay: 0.29s; }
+      .d4 { animation-delay: 0.37s; }
+      @keyframes cardIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .stat-card { animation: none !important; opacity: 1 !important; transform: none !important; }
+      }
+    </style>
+
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="798" height="118" rx="12" fill="#0a0a0f" stroke="#8b5cf6" stroke-opacity="0.4" stroke-width="1.2"/>
+  <path d="M1 13 C1 6.37 6.37 1 13 1 L787 1 C793.63 1 799 6.37 799 13 L799 28 L1 28 Z" fill="#12121a"/>
+  <line x1="1" y1="28" x2="799" y2="28" stroke="#8b5cf6" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="18" cy="14.5" r="4" fill="#ff2d95"/>
+  <circle cx="33" cy="14.5" r="4" fill="#8b5cf6"/>
+  <circle cx="48" cy="14.5" r="4" fill="#00ff9c"/>
+  <text x="400" y="18.5" text-anchor="middle" class="mono bar-title">root@goku-black:~/telemetry --summary</text>
+
+  <g class="stat-card d0">
+    <rect x="16" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#ff4fa3" stroke-opacity="0.45" stroke-width="1"/>
+    <rect x="16" y="36" width="146" height="3" rx="1.5" fill="#ff4fa3"/>
+    <text x="28" y="55" class="mono card-label">CONTRIBUTIONS</text>
+    <text x="28" y="81" class="mono card-val">255</text>
+    <text x="28" y="99" class="mono card-sub">ALL-TIME: 263</text>
+  </g>
+  <g class="stat-card d1">
+    <rect x="171" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.45" stroke-width="1"/>
+    <rect x="171" y="36" width="146" height="3" rx="1.5" fill="#8b5cf6"/>
+    <text x="183" y="55" class="mono card-label">TOTAL COMMITS</text>
+    <text x="183" y="81" class="mono card-val">207</text>
+    <text x="183" y="99" class="mono card-sub-purple">LAST 12M: 201</text>
+  </g>
+  <g class="stat-card d2">
+    <rect x="326" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#00ff9c" stroke-opacity="0.45" stroke-width="1"/>
+    <rect x="326" y="36" width="146" height="3" rx="1.5" fill="#00ff9c"/>
+    <text x="338" y="55" class="mono card-label">PULL REQUESTS</text>
+    <text x="338" y="81" class="mono card-val">47</text>
+    <text x="338" y="99" class="mono card-sub-green">M:43 O:0 C:4</text>
+  </g>
+  <g class="stat-card d3">
+    <rect x="481" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#ff2d95" stroke-opacity="0.45" stroke-width="1"/>
+    <rect x="481" y="36" width="146" height="3" rx="1.5" fill="#ff2d95"/>
+    <text x="493" y="55" class="mono card-label">CURRENT STREAK</text>
+    <text x="493" y="81" class="mono card-val">0d</text>
+    <text x="493" y="99" class="mono card-sub">ACTIVE MOMENTUM</text>
+  </g>
+  <g class="stat-card d4">
+    <rect x="636" y="36" width="146" height="74" rx="8" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.45" stroke-width="1"/>
+    <rect x="636" y="36" width="146" height="3" rx="1.5" fill="#8b5cf6"/>
+    <text x="648" y="55" class="mono card-label">LONGEST STREAK</text>
+    <text x="648" y="81" class="mono card-val">10d</text>
+    <text x="648" y="99" class="mono card-sub-purple">ALL-TIME PEAK</text>
+  </g>
+
+  <rect x="1" y="1" width="798" height="118" rx="12" fill="url(#scanlines)"/>
+</svg>
