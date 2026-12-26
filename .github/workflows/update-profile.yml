@@ -44,11 +44,18 @@ jobs:
           : > "$stored_fingerprint"
           : > "$generated_keepalive"
 
-          if git fetch --no-tags origin refs/heads/generated 2>/dev/null; then
-            git show FETCH_HEAD:fingerprint.txt > "$stored_fingerprint" 2>/dev/null || true
-            git show FETCH_HEAD:.keepalive > "$generated_keepalive" 2>/dev/null || true
+          if git ls-remote --exit-code --heads origin refs/heads/generated >/dev/null 2>&1; then
+            git fetch --no-tags origin +refs/heads/generated:refs/remotes/origin/generated
+            git show refs/remotes/origin/generated:fingerprint.txt > "$stored_fingerprint" 2>/dev/null || true
+            git show refs/remotes/origin/generated:.keepalive > "$generated_keepalive" 2>/dev/null || true
           else
-            echo "::warning::Unable to read generated branch state; treating the fingerprint as missing."
+            fetch_status=$?
+            if [[ "$fetch_status" -eq 2 ]]; then
+              echo "The generated branch does not exist yet; treating the fingerprint as missing."
+            else
+              echo "::error::Unable to check for the generated branch."
+              exit "$fetch_status"
+            fi
           fi
 
       - name: Check for activity changes
