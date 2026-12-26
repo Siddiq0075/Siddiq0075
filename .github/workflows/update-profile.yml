@@ -2,7 +2,7 @@ name: Update Profile README
 
 on:
   schedule:
-    - cron: "0 */2 * * *"
+    - cron: "30 18 * * *" # Run daily at 18:30 UTC
   workflow_dispatch:
     inputs:
       force:
