@@ -12,7 +12,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -47,7 +47,61 @@ class ChangeCheckError(RuntimeError):
     """Raised when GitHub activity cannot be read safely."""
 
 
-def _request_json(url: str, token: str, body: dict[str, Any] | None = None) -> Any:
+class ActivityDataError(ChangeCheckError):
+    """An unexpected response from one or more activity data sources."""
+
+    def __init__(self, sources: tuple[str, ...], message: str) -> None:
+        self.sources = sources
+        super().__init__(message)
+
+
+class ActivityRequestError(ChangeCheckError):
+    """A GitHub API failure with safe diagnostic metadata."""
+
+    def __init__(
+        self,
+        sources: tuple[str, ...],
+        exception_class: str,
+        status_code: int | None,
+        api_message: str,
+    ) -> None:
+        self.sources = sources
+        self.exception_class = exception_class
+        self.status_code = status_code
+        self.api_message = api_message
+        super().__init__(api_message)
+
+
+def _safe_api_message(payload: Any, token: str) -> str:
+    message = payload.get("message") if isinstance(payload, dict) else None
+    if not isinstance(message, str) or not message.strip():
+        return "No API error message returned"
+
+    safe_message = message.replace(token, "[redacted]")
+    safe_message = re.sub(r"https?://\S+", "[redacted URL]", safe_message)
+    safe_message = re.sub(
+        r"\b[\w.-]+/[\w.-]+\b",
+        "[redacted repository]",
+        safe_message,
+    )
+    safe_message = re.sub(r"""(["']).*?\1""", "[redacted]", safe_message)
+    safe_message = re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", safe_message)
+    return " ".join(safe_message.split())[:300]
+
+
+def _error_payload(error: HTTPError) -> Any:
+    try:
+        return json.loads(error.read())
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return None
+
+
+def _request_json(
+    url: str,
+    token: str,
+    sources: tuple[str, ...],
+    body: dict[str, Any] | None = None,
+) -> Any:
     headers = {
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token}",
@@ -62,14 +116,34 @@ def _request_json(url: str, token: str, body: dict[str, Any] | None = None) -> A
     request = Request(url, data=data, headers=headers)
     try:
         with urlopen(request, timeout=API_TIMEOUT_SECONDS) as response:
-            return json.loads(response.read())
-    except (URLError, TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError):
-        raise ChangeCheckError("GitHub activity request failed") from None
+            try:
+                return json.loads(response.read())
+            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                raise ActivityRequestError(
+                    sources,
+                    type(error).__name__,
+                    response.status,
+                    "GitHub returned an invalid JSON response",
+                ) from None
+    except HTTPError as error:
+        raise ActivityRequestError(
+            sources,
+            type(error).__name__,
+            error.code,
+            _safe_api_message(_error_payload(error), token),
+        ) from None
+    except (URLError, TimeoutError, OSError) as error:
+        raise ActivityRequestError(
+            sources,
+            type(error).__name__,
+            None,
+            "No HTTP API error message returned",
+        ) from None
 
 
-def _required_mapping(value: Any) -> dict[str, Any]:
+def _required_mapping(value: Any, sources: tuple[str, ...]) -> dict[str, Any]:
     if not isinstance(value, dict):
-        raise ChangeCheckError("GitHub returned an unexpected activity response")
+        raise ActivityDataError(sources, "GitHub returned an unexpected activity response")
     return value
 
 
@@ -112,61 +186,113 @@ def fetch_activity_fingerprint(
     """Fetch activity using one GraphQL request and one authenticated REST request."""
     current_time = now or datetime.now(timezone.utc)
     from_time, to_time = _year_window(current_time)
-    graphql_response = _required_mapping(
-        _request_json(
-            GRAPHQL_ENDPOINT,
-            token,
-            {
-                "query": GRAPHQL_QUERY,
-                "variables": {
-                    "login": username,
-                    "from": from_time,
-                    "to": to_time,
-                    "prQuery": f"author:{username} type:pr sort:updated-desc",
-                },
-            },
-        )
-    )
-    if graphql_response.get("errors"):
-        raise ChangeCheckError("GitHub GraphQL activity request failed")
-
-    data = _required_mapping(graphql_response.get("data"))
-    user = _required_mapping(data.get("user"))
-    contributions_collection = _required_mapping(user.get("contributionsCollection"))
-    search = _required_mapping(data.get("search"))
     try:
-        contributions = int(contributions_collection["totalContributions"])
-        pull_requests = int(search["issueCount"])
-    except (KeyError, TypeError, ValueError):
-        raise ChangeCheckError("GitHub returned incomplete activity counts") from None
+        graphql_response = _required_mapping(
+            _request_json(
+                GRAPHQL_ENDPOINT,
+                token,
+                ("contributions", "PR search"),
+                {
+                    "query": GRAPHQL_QUERY,
+                    "variables": {
+                        "login": username,
+                        "from": from_time,
+                        "to": to_time,
+                        "prQuery": f"author:{username} type:pr sort:updated-desc",
+                    },
+                },
+            ),
+            ("contributions", "PR search"),
+        )
+    except ActivityRequestError as error:
+        if error.status_code != 404:
+            raise
+        graphql_response = {"data": {}}
 
-    nodes = search.get("nodes")
-    if not isinstance(nodes, list):
-        raise ChangeCheckError("GitHub returned an unexpected pull request response")
+    data = graphql_response.get("data")
+    if not isinstance(data, dict):
+        data = {}
+
+    failed_sources: set[str] = set()
+    errors = graphql_response.get("errors")
+    if isinstance(errors, list):
+        for error in errors:
+            path = error.get("path") if isinstance(error, dict) else None
+            if isinstance(path, list) and path:
+                if path[0] == "user":
+                    failed_sources.add("contributions")
+                elif path[0] == "search":
+                    failed_sources.add("PR search")
+                else:
+                    failed_sources.update(("contributions", "PR search"))
+            else:
+                failed_sources.update(("contributions", "PR search"))
+
+    user = data.get("user")
+    contributions_collection = (
+        user.get("contributionsCollection")
+        if isinstance(user, dict)
+        else None
+    )
+    search = data.get("search")
+    try:
+        contributions = (
+            0
+            if "contributions" in failed_sources or not isinstance(contributions_collection, dict)
+            else int(contributions_collection["totalContributions"])
+        )
+    except (KeyError, TypeError, ValueError):
+        raise ActivityDataError(
+            ("contributions",),
+            "GitHub returned incomplete contributions data",
+        ) from None
+
+    if "PR search" in failed_sources or not isinstance(search, dict):
+        pull_requests = 0
+        latest_pr_update = "none"
+    else:
+        try:
+            pull_requests = int(search["issueCount"])
+        except (KeyError, TypeError, ValueError):
+            raise ActivityDataError(
+                ("PR search",),
+                "GitHub returned incomplete PR search data",
+            ) from None
+
     if pull_requests == 0:
         latest_pr_update = "none"
     else:
-        if not nodes or not isinstance(nodes[0], dict):
-            raise ChangeCheckError("GitHub returned an incomplete pull request response")
-        latest_pr_update = nodes[0].get("updatedAt")
-        if not isinstance(latest_pr_update, str) or not latest_pr_update:
-            raise ChangeCheckError("GitHub returned an incomplete pull request timestamp")
+        nodes = search.get("nodes")
+        if not isinstance(nodes, list) or not nodes or not isinstance(nodes[0], dict):
+            latest_pr_update = "none"
+        else:
+            latest_pr_update = nodes[0].get("updatedAt")
+            if not isinstance(latest_pr_update, str) or not latest_pr_update:
+                latest_pr_update = "none"
 
-    events = _request_json(
-        f"https://api.github.com/users/{quote(username, safe='')}/events?per_page=1",
-        token,
-    )
-    if not isinstance(events, list):
-        raise ChangeCheckError("GitHub returned an unexpected events response")
-    if not events:
+    try:
+        events = _request_json(
+            f"https://api.github.com/users/{quote(username, safe='')}/events?per_page=1",
+            token,
+            ("events",),
+        )
+    except ActivityRequestError as error:
+        if error.status_code != 404:
+            raise
+        events = []
+
+    if not isinstance(events, list) or not events:
         latest_event_id = "none"
     else:
-        event = _required_mapping(events[0])
-        event_id = event.get("id")
-        if isinstance(event_id, (str, int)) and str(event_id).isdigit():
-            latest_event_id = str(event_id)
+        event = events[0]
+        if not isinstance(event, dict):
+            latest_event_id = "none"
         else:
-            raise ChangeCheckError("GitHub returned an incomplete event response")
+            event_id = event.get("id")
+            if isinstance(event_id, (str, int)) and str(event_id).isdigit():
+                latest_event_id = str(event_id)
+            else:
+                latest_event_id = "none"
 
     fingerprint = create_fingerprint(
         contributions,
@@ -214,8 +340,28 @@ def main(argv: list[str] | None = None) -> int:
             stored_fingerprint = args.stored_fingerprint_file.read_text(encoding="utf-8")
         changed = args.force or fingerprint_changed(fingerprint, stored_fingerprint)
         _write_outputs(changed, fingerprint)
-    except (ChangeCheckError, OSError):
-        print("::warning::Activity check failed; forcing a full rebuild.", file=sys.stderr)
+    except ActivityRequestError as error:
+        sources = ", ".join(error.sources)
+        status = str(error.status_code) if error.status_code is not None else "unavailable"
+        print(
+            "::warning::Activity check failed for "
+            f"{sources}; exception={error.exception_class}; HTTP status={status}; "
+            f"API message={error.api_message}. Forcing a full rebuild.",
+            file=sys.stderr,
+        )
+        return 1
+    except (ChangeCheckError, OSError) as error:
+        sources = (
+            ", ".join(error.sources)
+            if isinstance(error, ActivityDataError)
+            else "contributions, PR search, or events"
+        )
+        print(
+            f"::warning::Activity check failed for {sources}; "
+            f"exception={type(error).__name__}; HTTP status=unavailable; "
+            f"API message={str(error)[:300]}. Forcing a full rebuild.",
+            file=sys.stderr,
+        )
         return 1
 
     print(
