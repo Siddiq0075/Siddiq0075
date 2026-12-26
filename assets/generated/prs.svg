@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-label="Pull Request History (Latest 10 PRs)">
+  <defs>
+    <style>
+      .mono { font-family: 'Courier New', 'SF Mono', Consolas, monospace; }
+      .bar-title { font-size: 11px; fill: #7a7a90; }
+      .sub-head { font-size: 11px; fill: #e6e6f0; }
+      .pr-title { font-size: 12px; font-weight: 700; fill: #e6e6f0; }
+      .pr-title-priv { font-size: 12px; font-weight: 700; fill: #7a7a90; font-style: italic; }
+      .pr-meta-repo { font-size: 10.5px; fill: #ff4fa3; }
+      .pr-meta-repo-priv { font-size: 10.5px; fill: #8b5cf6; }
+      .pr-meta-date { font-size: 10.5px; fill: #7a7a90; }
+      .pr-add { font-size: 10.5px; font-weight: 700; fill: #00ff9c; }
+      .pr-del { font-size: 10.5px; font-weight: 700; fill: #ff2d95; }
+      .badge-txt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.5px; }
+      .muted { font-size: 11px; fill: #7a7a90; }
+      .pr-card { opacity: 0; animation: prFade 0.4s ease-out forwards; }
+      @keyframes prFade {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pr-card { animation: none !important; opacity: 1 !important; transform: none !important; }
+      }
+    </style>
+
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="798" height="478" rx="12" fill="#0a0a0f" stroke="#8b5cf6" stroke-opacity="0.4" stroke-width="1.2"/>
+  <path d="M1 13 C1 6.37 6.37 1 13 1 L787 1 C793.63 1 799 6.37 799 13 L799 30 L1 30 Z" fill="#12121a"/>
+  <line x1="1" y1="30" x2="799" y2="30" stroke="#8b5cf6" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="18" cy="15" r="4.5" fill="#ff2d95"/>
+  <circle cx="34" cy="15" r="4.5" fill="#8b5cf6"/>
+  <circle cx="50" cy="15" r="4.5" fill="#00ff9c"/>
+  <text x="400" y="19" text-anchor="middle" class="mono bar-title">root@goku-black:~/pull-requests --latest=10</text>
+
+  <!-- Summary line -->
+  <text x="20" y="49" class="mono" font-size="11.5" font-weight="700" fill="#ff4fa3">&gt; PULL_REQUEST_HISTORY</text>
+  <text x="780" y="49" text-anchor="end" class="mono sub-head">
+    TOTAL: 51  //  MERGED: 45  //  OPEN: 2  //  CLOSED: 4
+  </text>
+
+    <g class="pr-card" style="animation-delay: 0.05s;">
+      <rect x="18" y="60" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="60" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="74" class="mono pr-title">Improve error handling and logging for GitHub activity checks</text>
+      <rect x="704" y="64" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="74.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="89" class="mono pr-meta-repo">Siddiq0075/Siddiq0075</text>
+      <text x="195" y="89" class="mono pr-meta-date">// MERGED: 2026-12-26</text>
+      <text x="772" y="89" text-anchor="end" class="mono">
+        <tspan class="pr-add">+370</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-62</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.11s;">
+      <rect x="18" y="101" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="101" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="115" class="mono pr-title">Enhance profile update workflow with activity checks and manu...</text>
+      <rect x="704" y="105" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="115.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="130" class="mono pr-meta-repo">Siddiq0075/Siddiq0075</text>
+      <text x="195" y="130" class="mono pr-meta-date">// MERGED: 2026-12-26</text>
+      <text x="772" y="130" text-anchor="end" class="mono">
+        <tspan class="pr-add">+465</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-4</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.17s;">
+      <rect x="18" y="142" width="764" height="36" rx="7" fill="#12121a" stroke="#00ff9c" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="142" width="3" height="36" rx="1.5" fill="#00ff9c"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="156" class="mono pr-title">DASP-34: Refactor notification templates and enhance workflow...</text>
+      <rect x="704" y="146" width="68" height="15" rx="4" fill="#0a261c" stroke="#00ff9c" stroke-width="0.8"/>
+      <text x="738" y="156.5" text-anchor="middle" class="mono badge-txt" fill="#00ff9c">OPEN</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="171" class="mono pr-meta-repo">JmcCampusConnect/dsap_client</text>
+      <text x="226" y="171" class="mono pr-meta-date">// CREATED: 2026-12-24</text>
+      <text x="772" y="171" text-anchor="end" class="mono">
+        <tspan class="pr-add">+630</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-289</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.23s;">
+      <rect x="18" y="183" width="764" height="36" rx="7" fill="#12121a" stroke="#00ff9c" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="183" width="3" height="36" rx="1.5" fill="#00ff9c"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="197" class="mono pr-title">DASP-34: notification templates and enhance workflow notifica...</text>
+      <rect x="704" y="187" width="68" height="15" rx="4" fill="#0a261c" stroke="#00ff9c" stroke-width="0.8"/>
+      <text x="738" y="197.5" text-anchor="middle" class="mono badge-txt" fill="#00ff9c">OPEN</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="212" class="mono pr-meta-repo">JmcCampusConnect/dsap_server</text>
+      <text x="226" y="212" class="mono pr-meta-date">// CREATED: 2026-12-24</text>
+      <text x="772" y="212" text-anchor="end" class="mono">
+        <tspan class="pr-add">+972</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-516</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.29s;">
+      <rect x="18" y="224" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="224" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="238" class="mono pr-title">Refactor: README images for improved responsiveness.</text>
+      <rect x="704" y="228" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="238.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="253" class="mono pr-meta-repo">Siddiq0075/Siddiq0075</text>
+      <text x="195" y="253" class="mono pr-meta-date">// MERGED: 2026-12-17</text>
+      <text x="772" y="253" text-anchor="end" class="mono">
+        <tspan class="pr-add">+12</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-23</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.35s;">
+      <rect x="18" y="265" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="265" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="279" class="mono pr-title">update: replace raster avatar with original SVG portrait</text>
+      <rect x="704" y="269" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="279.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="294" class="mono pr-meta-repo">Siddiq0075/Siddiq0075</text>
+      <text x="195" y="294" class="mono pr-meta-date">// MERGED: 2026-12-16</text>
+      <text x="772" y="294" text-anchor="end" class="mono">
+        <tspan class="pr-add">+33</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-141</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.41s;">
+      <rect x="18" y="306" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="306" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="320" class="mono pr-title">FEAT: Add animated snake to contributions SVG.</text>
+      <rect x="704" y="310" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="320.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="335" class="mono pr-meta-repo">Siddiq0075/Siddiq0075</text>
+      <text x="195" y="335" class="mono pr-meta-date">// MERGED: 2026-12-16</text>
+      <text x="772" y="335" text-anchor="end" class="mono">
+        <tspan class="pr-add">+875</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-1,096</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.47s;">
+      <rect x="18" y="347" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="347" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="361" class="mono pr-title">DASP: Refactor UI components and update request summary fields.</text>
+      <rect x="704" y="351" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="361.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="376" class="mono pr-meta-repo">JmcCampusConnect/dsap_client</text>
+      <text x="226" y="376" class="mono pr-meta-date">// MERGED: 2026-12-06</text>
+      <text x="772" y="376" text-anchor="end" class="mono">
+        <tspan class="pr-add">+49</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-52</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.53s;">
+      <rect x="18" y="388" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="388" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="402" class="mono pr-title">DASP: Enhance document handling and remove rejected status.</text>
+      <rect x="704" y="392" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="402.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="417" class="mono pr-meta-repo">JmcCampusConnect/dsap_client</text>
+      <text x="226" y="417" class="mono pr-meta-date">// MERGED: 2026-12-04</text>
+      <text x="772" y="417" text-anchor="end" class="mono">
+        <tspan class="pr-add">+365</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-255</tspan>
+      </text>
+    </g>
+    <g class="pr-card" style="animation-delay: 0.59s;">
+      <rect x="18" y="429" width="764" height="36" rx="7" fill="#12121a" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="1"/>
+      <rect x="18" y="429" width="3" height="36" rx="1.5" fill="#8b5cf6"/>
+
+      <!-- Row 1: Title + State badge -->
+      <text x="30" y="443" class="mono pr-title">DASP: Allow resubmission of returned requests and re-modify d...</text>
+      <rect x="704" y="433" width="68" height="15" rx="4" fill="#1d1433" stroke="#8b5cf6" stroke-width="0.8"/>
+      <text x="738" y="443.5" text-anchor="middle" class="mono badge-txt" fill="#8b5cf6">MERGED</text>
+
+      <!-- Row 2: Repo + Date + Diff stats -->
+      <text x="30" y="458" class="mono pr-meta-repo">JmcCampusConnect/dsap_server</text>
+      <text x="226" y="458" class="mono pr-meta-date">// MERGED: 2026-12-04</text>
+      <text x="772" y="458" text-anchor="end" class="mono">
+        <tspan class="pr-add">+151</tspan>
+        <tspan class="pr-meta-date"> / </tspan>
+        <tspan class="pr-del">-122</tspan>
+      </text>
+    </g>
+
+  <rect x="1" y="1" width="798" height="478" rx="12" fill="url(#scanlines)"/>
+</svg>
