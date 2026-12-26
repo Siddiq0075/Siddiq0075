@@ -2,13 +2,20 @@ name: Update Profile README
 
 on:
   schedule:
-    - cron: "0 */3 * * *"
+    - cron: "0 */2 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild the profile even when activity has not changed"
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
     paths:
       - "scripts/**"
+      - "assets/face.*"
 
 permissions:
   contents: write
@@ -30,12 +37,52 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      - name: Read generated branch state
+        run: |
+          stored_fingerprint="${RUNNER_TEMP}/stored-fingerprint"
+          generated_keepalive="${RUNNER_TEMP}/generated-keepalive"
+          : > "$stored_fingerprint"
+          : > "$generated_keepalive"
+
+          if git fetch --no-tags origin refs/heads/generated 2>/dev/null; then
+            git show FETCH_HEAD:fingerprint.txt > "$stored_fingerprint" 2>/dev/null || true
+            git show FETCH_HEAD:.keepalive > "$generated_keepalive" 2>/dev/null || true
+          else
+            echo "::warning::Unable to read generated branch state; treating the fingerprint as missing."
+          fi
+
+      - name: Check for activity changes
+        id: changes
+        env:
+          GH_STATS_TOKEN: ${{ secrets.GH_STATS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USERNAME: ${{ github.repository_owner }}
+          FORCE_REBUILD: ${{ inputs.force }}
+        run: |
+          force=false
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]] || \
+             [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$FORCE_REBUILD" == "true" ]]; then
+            force=true
+          fi
+
+          args=(--stored-fingerprint-file "${RUNNER_TEMP}/stored-fingerprint")
+          if [[ "$force" == "true" ]]; then
+            args+=(--force)
+          fi
+
+          if ! python scripts/check_changes.py "${args[@]}"; then
+            echo "::warning::Activity check failed; continuing with a full rebuild."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install Python dependencies
+        if: steps.changes.outputs.changed == 'true'
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Fetch GitHub profile data
+        if: steps.changes.outputs.changed == 'true'
         env:
           GH_STATS_TOKEN: ${{ secrets.GH_STATS_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -43,25 +90,93 @@ jobs:
         run: python scripts/fetch_data.py
 
       - name: Render SVG assets
+        if: steps.changes.outputs.changed == 'true'
         env:
           GH_USERNAME: ${{ github.repository_owner }}
           PRIVATE_DISPLAY: ${{ vars.PRIVATE_DISPLAY || 'masked' }}
         run: python scripts/render.py --no-readme
 
+      - name: Keep scheduled workflow active
+        if: github.event_name == 'schedule' && steps.changes.outputs.changed == 'false'
+        run: |
+          generated_keepalive="${RUNNER_TEMP}/generated-keepalive"
+          last_keepalive=""
+          if [[ -f "$generated_keepalive" ]]; then
+            last_keepalive="$(cat "$generated_keepalive")"
+          fi
+
+          last_epoch=0
+          if [[ -n "$last_keepalive" ]]; then
+            last_epoch="$(date -u -d "$last_keepalive" +%s 2>/dev/null || echo 0)"
+          fi
+          now_epoch="$(date -u +%s)"
+          if (( now_epoch - last_epoch < 45 * 24 * 60 * 60 )); then
+            exit 0
+          fi
+
+          comparison_index="${RUNNER_TEMP}/keepalive-index"
+          rm -f "$comparison_index" "$comparison_index.lock"
+          trap 'rm -f "$comparison_index" "$comparison_index.lock"' EXIT
+          GIT_INDEX_FILE="$comparison_index" git read-tree FETCH_HEAD
+          printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${RUNNER_TEMP}/keepalive"
+          keepalive_blob="$(git hash-object -w "${RUNNER_TEMP}/keepalive")"
+          GIT_INDEX_FILE="$comparison_index" git update-index --add --cacheinfo "100644,$keepalive_blob,.keepalive"
+          keepalive_tree="$(GIT_INDEX_FILE="$comparison_index" git write-tree)"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          keepalive_commit="$(printf '%s\n' 'chore: keep scheduled profile workflow active [skip ci]' | git commit-tree "$keepalive_tree")"
+          git push --force origin "$keepalive_commit:refs/heads/generated"
+          echo "Scheduled workflow keep-alive refreshed."
+
       - name: Publish changed assets to generated branch
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          NEW_FINGERPRINT: ${{ steps.changes.outputs.fingerprint }}
         run: |
           comparison_index="${RUNNER_TEMP}/generated-index"
           rm -f "$comparison_index" "$comparison_index.lock"
           trap 'rm -f "$comparison_index" "$comparison_index.lock"' EXIT
           GIT_INDEX_FILE="$comparison_index" git read-tree --empty
           GIT_INDEX_FILE="$comparison_index" git add -f assets/generated/*.svg
+
+          if [[ "$NEW_FINGERPRINT" =~ ^[0-9a-f]{64}$ ]]; then
+            printf '%s\n' "$NEW_FINGERPRINT" > "${RUNNER_TEMP}/fingerprint"
+            fingerprint_blob="$(git hash-object -w "${RUNNER_TEMP}/fingerprint")"
+            GIT_INDEX_FILE="$comparison_index" git update-index --add --cacheinfo "100644,$fingerprint_blob,fingerprint.txt"
+          else
+            stored_fingerprint="${RUNNER_TEMP}/stored-fingerprint"
+            if [[ -s "$stored_fingerprint" ]] && grep -Eq '^[0-9a-f]{64}$' "$stored_fingerprint"; then
+              fingerprint_blob="$(git hash-object -w "$stored_fingerprint")"
+              GIT_INDEX_FILE="$comparison_index" git update-index --add --cacheinfo "100644,$fingerprint_blob,fingerprint.txt"
+            fi
+          fi
+
+          generated_keepalive="${RUNNER_TEMP}/generated-keepalive"
+          last_keepalive=""
+          if [[ -f "$generated_keepalive" ]]; then
+            last_keepalive="$(cat "$generated_keepalive")"
+          fi
+          last_epoch=0
+          if [[ -n "$last_keepalive" ]]; then
+            last_epoch="$(date -u -d "$last_keepalive" +%s 2>/dev/null || echo 0)"
+          fi
+          now_epoch="$(date -u +%s)"
+          if (( now_epoch - last_epoch >= 45 * 24 * 60 * 60 )); then
+            printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${RUNNER_TEMP}/keepalive"
+          else
+            cp "$generated_keepalive" "${RUNNER_TEMP}/keepalive"
+          fi
+          keepalive_blob="$(git hash-object -w "${RUNNER_TEMP}/keepalive")"
+          GIT_INDEX_FILE="$comparison_index" git update-index --add --cacheinfo "100644,$keepalive_blob,.keepalive"
+
           generated_tree="$(GIT_INDEX_FILE="$comparison_index" git write-tree)"
 
           if git ls-remote --exit-code --heads origin generated >/dev/null; then
             git fetch origin generated
             remote_tree="$(git rev-parse 'FETCH_HEAD^{tree}')"
             if [ "$generated_tree" = "$remote_tree" ]; then
-              echo "Generated SVGs are unchanged; skipping push."
+              echo "Generated assets and fingerprint are unchanged; skipping push."
               exit 0
             fi
           fi

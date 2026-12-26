@@ -91,13 +91,19 @@ python scripts/render.py             # regenerate SVGs from data/data.json
 
 ## 5. Trigger the GitHub Actions Workflow Manually
 
-The workflow `.github/workflows/update-profile.yml` runs automatically every 3 hours and whenever `scripts/**` change on `main`. It publishes the six SVGs under `assets/generated/` to the orphan `generated` branch, force-pushing a single commit so branch history does not grow. It skips the push when the generated files are unchanged. The README image URLs point to `raw.githubusercontent.com`; GitHub may cache those images for a few minutes after an update.
+The workflow `.github/workflows/update-profile.yml` checks for changes every 2 hours. Before downloading profile data, it makes two GitHub API requests: one GraphQL request for the current year's contribution total, authored PR count and most recently updated authored PR timestamp, and one authenticated REST request for your newest public event ID. It hashes those values into a SHA-256 fingerprint and compares it with `fingerprint.txt` on the `generated` branch. The file contains only the hash; the activity-check log prints only the counts and hash, never private repository names, titles, messages, timestamps, or event IDs. If the fingerprint matches, the workflow prints `No changes detected, skipping rebuild` and skips dependency installation, fetching, rendering, and publishing.
+
+When activity changes, or the fingerprint is missing, the workflow fetches and renders the profile and publishes the six SVGs and new fingerprint together in one commit on the orphan `generated` branch. A failed activity check safely triggers a rebuild; if no new fingerprint could be fetched, the prior fingerprint is preserved for a retry. A push to `scripts/**` or `assets/face.*` on `main` always rebuilds. The workflow also writes a small timestamp marker to `generated` at most every 45 days to keep the schedule active without commits to `main`.
+
+To force a rebuild manually, open **Actions → Update Profile README → Run workflow**, select `main`, check **force**, and start the run. Leave **force** unchecked for the normal fingerprint check. The README image URLs point to `raw.githubusercontent.com`; GitHub may cache those images for a few minutes after an update.
+
+GitHub can disable scheduled workflows in public repositories after 60 days without repository activity. The `generated`-branch keep-alive commit is designed to avoid that while leaving `main` untouched. If the schedule is disabled, open the workflow under **Actions**, choose **Enable workflow**, then run it manually; a push to `scripts/**` or `assets/face.*` on `main` also triggers a rebuild.
 
 To run it manually right now:
 1. Open your repository on GitHub and click the **Actions** tab.
 2. Select **Update Profile README** in the left sidebar.
 3. Click **Run workflow** → select `main` → **Run workflow**.
-4. Once complete, confirm the `generated` branch has one commit containing only `assets/generated/*.svg`. The workflow never pushes to `main`; the README and source files remain under your control.
+4. Once complete, confirm the `generated` branch has the six `assets/generated/*.svg` files, `fingerprint.txt`, and the workflow keep-alive marker. The workflow never pushes to `main`; the README and source files remain under your control.
 
 ## 6. Remove Old Generated Files from `main`
 
