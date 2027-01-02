@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import logging
 import os
+import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -113,7 +115,6 @@ query($login: String!, $userId: ID!, $first: Int!, $after: String) {
       first: $first
       after: $after
       ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
-      isFork: false
       orderBy: { field: PUSHED_AT, direction: DESC }
     ) {
       pageInfo {
@@ -125,19 +126,25 @@ query($login: String!, $userId: ID!, $first: Int!, $after: String) {
         isPrivate
         pushedAt
         defaultBranchRef {
-          name
           target {
             ... on Commit {
               history(first: 10, author: { id: $userId }) {
                 nodes {
+                  oid
                   messageHeadline
                   committedDate
                   url
+                  author {
+                    user {
+                      id
+                    }
+                  }
                 }
               }
             }
           }
         }
+        {extra_branch_fields}
       }
     }
   }
@@ -148,6 +155,34 @@ query($login: String!, $userId: ID!, $first: Int!, $after: String) {
   }
 }
 """
+
+COMMIT_HISTORY_SELECTION = """
+{
+  target {
+    ... on Commit {
+      history(first: 10, author: { id: $userId }) {
+        nodes {
+          oid
+          messageHeadline
+          committedDate
+          url
+          author {
+            user {
+              id
+            }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+MERGE_COMMIT_PREFIXES = (
+    "merge pull request",
+    "merge branch",
+    "merge remote-tracking branch",
+)
 
 PRS_SEARCH_QUERY = """
 query($query: String!, $first: Int!, $after: String) {
@@ -225,6 +260,7 @@ def run_graphql(
     session: requests.Session,
     query: str,
     variables: dict[str, Any],
+    response_errors: Optional[list[dict[str, Any]]] = None,
 ) -> dict[str, Any]:
     """Execute a GitHub GraphQL query with retries, backoff, and rate-limit checks."""
     backoff = 2.0
@@ -242,10 +278,10 @@ def run_graphql(
             if attempt == MAX_RETRIES:
                 break
             logger.warning(
-                "Network error on attempt %d/%d: %s; retrying in %.1fs",
+                "Network error on attempt %d/%d (%s); retrying in %.1fs",
                 attempt,
                 MAX_RETRIES,
-                exc,
+                type(exc).__name__,
                 backoff,
             )
             time.sleep(backoff)
@@ -281,18 +317,21 @@ def run_graphql(
         if errors:
             if _is_retryable_graphql_errors(errors) and attempt < MAX_RETRIES:
                 logger.warning(
-                    "Transient GraphQL error on attempt %d/%d: %s; retrying in %.1fs",
+                    "Transient GraphQL error on attempt %d/%d; retrying in %.1fs",
                     attempt,
                     MAX_RETRIES,
-                    errors,
                     backoff,
                 )
                 time.sleep(backoff)
                 backoff *= 2
                 continue
             if not payload.get("data"):
-                raise GitHubAPIError(f"GraphQL errors: {errors}")
-            logger.warning("Partial GraphQL errors received: %s", errors)
+                raise GitHubAPIError("GraphQL request returned errors without data.")
+            logger.warning("Partial GraphQL errors received; affected data may be incomplete.")
+            if response_errors is not None:
+                response_errors.extend(
+                    error for error in errors if isinstance(error, dict)
+                )
 
         data = payload.get("data")
         if not isinstance(data, dict):
@@ -431,6 +470,64 @@ def fetch_all_time_contributions(
     }
 
 
+def _extra_commit_branches() -> list[str]:
+    """Return configured extra branches without exposing their names in logs."""
+    configured = os.environ.get("COMMIT_BRANCHES", "development")
+    branches = (branch.strip() for branch in configured.split(",") if branch.strip())
+    return list(dict.fromkeys(branches))
+
+
+def _commit_query(extra_branches: list[str]) -> tuple[str, dict[str, str]]:
+    """Build one repository query containing the default and all extra branches."""
+    branch_aliases = {
+        f"commitSource{index}": branch
+        for index, branch in enumerate(extra_branches)
+    }
+    extra_fields = "\n".join(
+        f"{alias}: ref(qualifiedName: {json.dumps(f'refs/heads/{branch}')}) "
+        f"{COMMIT_HISTORY_SELECTION}"
+        for alias, branch in branch_aliases.items()
+    )
+    return REPOS_COMMITS_QUERY.replace("{extra_branch_fields}", extra_fields), branch_aliases
+
+
+def _debug_commit_counts(
+    source_counts: list[int],
+    duplicates_removed: int,
+    merge_commits_skipped: int,
+    not_authored_dropped: int,
+    squash_duplicates_removed: int,
+) -> None:
+    """Print aggregate-only commit diagnostics without names or commit data."""
+    if os.environ.get("DEBUG_COMMITS", "").strip().lower() != "true":
+        return
+
+    print(f"default branch commits: {source_counts[0]}")
+    for index, count in enumerate(source_counts[1:], start=1):
+        print(f"extra branch {index} commits: {count}")
+    print(f"duplicates removed: {duplicates_removed}")
+    print(f"merge commits skipped: {merge_commits_skipped}")
+    print(f"not authored by me dropped: {not_authored_dropped}")
+    print(f"squash near-duplicates removed: {squash_duplicates_removed}")
+
+
+def _normalized_commit_message(message: str) -> str:
+    normalized = re.sub(r"\s+\(#\d+\)\s*$", "", message.casefold())
+    return " ".join(re.findall(r"[a-z0-9]+", normalized))
+
+
+def _is_near_duplicate(first: str, second: str) -> bool:
+    first_normalized = _normalized_commit_message(first)
+    second_normalized = _normalized_commit_message(second)
+    if not first_normalized or not second_normalized:
+        return False
+    return difflib.SequenceMatcher(
+        None,
+        first_normalized,
+        second_normalized,
+    ).ratio() >= 0.85
+
+
 def fetch_recent_commits(
     session: requests.Session,
     login: str,
@@ -438,22 +535,33 @@ def fetch_recent_commits(
     max_repos: int,
 ) -> list[dict[str, Any]]:
     """Fetch recent commits authored by the user across top N recently pushed repos."""
-    commits: list[dict[str, Any]] = []
-    seen_keys: set[tuple[str, str, str]] = set()
+    extra_branches = _extra_commit_branches()
+    query, branch_aliases = _commit_query(extra_branches)
+    source_fields = ["defaultBranchRef", *branch_aliases]
+    source_counts = [0] * len(source_fields)
+    successful_sources = [0] * len(source_fields)
+    fetched_commits: list[dict[str, Any]] = []
+    duplicates_removed = 0
+    merge_commits_skipped = 0
+    not_authored_dropped = 0
+    squash_duplicates_removed = 0
+    source_failure_seen = False
     after: Optional[str] = None
     repos_fetched = 0
 
     while repos_fetched < max_repos:
         batch_size = min(100, max_repos - repos_fetched)
+        response_errors: list[dict[str, Any]] = []
         data = run_graphql(
             session,
-            REPOS_COMMITS_QUERY,
+            query,
             {
                 "login": login,
                 "userId": user_id,
                 "first": batch_size,
                 "after": after,
             },
+            response_errors=response_errors,
         )
         user_node = data.get("user")
         if not user_node:
@@ -461,47 +569,165 @@ def fetch_recent_commits(
 
         repos_conn = user_node["repositories"]
         nodes = repos_conn.get("nodes") or []
+
+        failed_sources_by_node: dict[int, set[str]] = {}
+        page_failed = False
+        alias_to_index = {
+            source_field: index
+            for index, source_field in enumerate(source_fields)
+        }
+        for error in response_errors:
+            path = error.get("path")
+            if not isinstance(path, list):
+                source_failure_seen = True
+                page_failed = True
+                continue
+            if "repositories" not in path:
+                continue
+            source_failure_seen = True
+            if "nodes" not in path:
+                page_failed = True
+                continue
+            node_path_index = path.index("nodes") + 1
+            if node_path_index >= len(path) or not isinstance(path[node_path_index], int):
+                page_failed = True
+                continue
+            node_index = path[node_path_index]
+            source_path_index = node_path_index + 1
+            source_field = (
+                path[source_path_index]
+                if source_path_index < len(path)
+                else None
+            )
+            if source_field in alias_to_index:
+                failed_sources_by_node.setdefault(node_index, set()).add(source_field)
+            else:
+                failed_sources_by_node.setdefault(node_index, set()).update(source_fields)
+
         if not nodes:
+            if source_failure_seen:
+                logger.warning("A commit history source failed; continuing.")
             break
 
-        for repo in nodes:
+        for node_index, repo in enumerate(nodes):
             if not repo:
                 continue
             repos_fetched += 1
             repo_name = repo["nameWithOwner"]
             is_private = bool(repo.get("isPrivate"))
-            branch_ref = repo.get("defaultBranchRef")
-            if not branch_ref or not branch_ref.get("target"):
-                continue
-            history = branch_ref["target"].get("history")
-            if not history:
-                continue
-            for commit in history.get("nodes") or []:
-                if not commit:
+            failed_sources = failed_sources_by_node.get(node_index, set())
+            for source_index, source_field in enumerate(source_fields):
+                if page_failed or source_field in failed_sources:
+                    logger.warning(
+                        "A commit history source failed for a repository; continuing."
+                    )
                     continue
-                message = first_line(commit.get("messageHeadline") or "")
-                committed_at = commit.get("committedDate") or ""
-                url = commit.get("url") or ""
-                dedup_key = (url, committed_at, message)
-                if dedup_key in seen_keys:
+                branch_ref = repo.get(source_field)
+                if not isinstance(branch_ref, dict):
                     continue
-                seen_keys.add(dedup_key)
-                commits.append(
-                    {
-                        "repo": repo_name,
-                        "is_private": is_private,
-                        "message": message,
-                        "committed_at": committed_at,
-                        "url": url,
-                    }
-                )
+                successful_sources[source_index] += 1
+                target = branch_ref.get("target")
+                history = target.get("history") if isinstance(target, dict) else None
+                history_nodes = history.get("nodes") if isinstance(history, dict) else None
+                if not isinstance(history_nodes, list):
+                    continue
+                for commit in history_nodes:
+                    if not isinstance(commit, dict):
+                        continue
+                    source_counts[source_index] += 1
+                    author = commit.get("author")
+                    author_user = author.get("user") if isinstance(author, dict) else None
+                    author_id = author_user.get("id") if isinstance(author_user, dict) else None
+                    if author_id is not None and author_id != user_id:
+                        not_authored_dropped += 1
+                        continue
+                    oid = commit.get("oid")
+                    if not isinstance(oid, str) or not oid:
+                        continue
+                    fetched_commits.append(
+                        {
+                            "oid": oid,
+                            "source_index": source_index,
+                            "repo": repo_name,
+                            "is_private": is_private,
+                            "message": first_line(commit.get("messageHeadline") or ""),
+                            "committed_at": commit.get("committedDate") or "",
+                            "url": commit.get("url") or "",
+                        }
+                    )
 
         page_info = repos_conn["pageInfo"]
         if not page_info.get("hasNextPage"):
             break
         after = page_info.get("endCursor")
 
-    commits.sort(key=lambda c: c.get("committed_at") or "", reverse=True)
+    if source_failure_seen and not any(successful_sources):
+        _debug_commit_counts(
+            source_counts,
+            duplicates_removed,
+            merge_commits_skipped,
+            not_authored_dropped,
+            squash_duplicates_removed,
+        )
+        raise GitHubAPIError("All commit history sources failed.")
+
+    unique_commits: list[dict[str, Any]] = []
+    seen_oids: set[str] = set()
+    for commit in fetched_commits:
+        if commit["oid"] in seen_oids:
+            duplicates_removed += 1
+            continue
+        seen_oids.add(commit["oid"])
+        unique_commits.append(commit)
+
+    include_merges = os.environ.get("INCLUDE_MERGE_COMMITS", "").strip().lower() == "true"
+    if not include_merges:
+        filtered_commits = []
+        for commit in unique_commits:
+            if commit["message"].casefold().startswith(MERGE_COMMIT_PREFIXES):
+                merge_commits_skipped += 1
+                continue
+            filtered_commits.append(commit)
+        unique_commits = filtered_commits
+
+    unique_commits.sort(
+        key=lambda commit: commit.get("committed_at") or "",
+        reverse=True,
+    )
+    extra_commits = [
+        commit
+        for commit in unique_commits[:TOP_COMMITS_LIMIT]
+        if commit["source_index"] > 0
+    ]
+    filtered_commits = []
+    squash_duplicate_oids: set[str] = set()
+    for commit in unique_commits[:TOP_COMMITS_LIMIT]:
+        is_default_source = commit["source_index"] == 0
+        is_squash_duplicate = is_default_source and any(
+            commit["repo"] == extra["repo"]
+            and _is_near_duplicate(commit["message"], extra["message"])
+            for extra in extra_commits
+        )
+        if is_squash_duplicate:
+            squash_duplicates_removed += 1
+            squash_duplicate_oids.add(commit["oid"])
+
+    filtered_commits = [
+        commit for commit in unique_commits if commit["oid"] not in squash_duplicate_oids
+    ]
+
+    filtered_commits.sort(key=lambda commit: commit.get("committed_at") or "", reverse=True)
+    commits = [
+        {key: value for key, value in commit.items() if key not in ("oid", "source_index")}
+        for commit in filtered_commits
+    ]
+    _debug_commit_counts(
+        source_counts,
+        duplicates_removed,
+        merge_commits_skipped,
+        not_authored_dropped,
+        squash_duplicates_removed,
+    )
     logger.info(
         "Scanned %d repositories; collected %d commits; keeping top %d",
         repos_fetched,
@@ -699,7 +925,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         logger.info("Successfully wrote profile data to %s", args.output)
         return 0
     except Exception as exc:
-        logger.error("Failed to fetch GitHub data: %s", exc)
+        logger.error("Failed to fetch GitHub data (%s).", type(exc).__name__)
         logger.error("Existing generated files and cache were left untouched.")
         return 1
 
