@@ -15,7 +15,6 @@ on:
       - main
     paths:
       - "scripts/**"
-      - "assets/face.*"
 
 permissions:
   contents: write
@@ -94,6 +93,7 @@ jobs:
           GH_STATS_TOKEN: ${{ secrets.GH_STATS_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_USERNAME: ${{ github.repository_owner }}
+          COMMIT_BRANCHES: ${{ vars.COMMIT_BRANCHES || 'development' }}
         run: python scripts/fetch_data.py
 
       - name: Render SVG assets
